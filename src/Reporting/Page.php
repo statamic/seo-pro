@@ -3,7 +3,8 @@
 namespace Statamic\SeoPro\Reporting;
 
 use Illuminate\Contracts\Support\Arrayable;
-use Statamic\Facades\Data;
+use Statamic\Facades\Entry;
+use Statamic\Facades\Term;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
 
@@ -153,7 +154,11 @@ class Page implements Arrayable
 
     public function model()
     {
-        return Data::find($this->id);
+        // A page is an entry or a term ("taxonomy::slug"). Only the matching repository is asked, so an
+        // id whose content is gone is never handed on to repositories that expect another kind of id.
+        return Str::contains($this->id, '::')
+            ? Term::find($this->id)
+            : Entry::find($this->id);
     }
 
     public function editUrl()
