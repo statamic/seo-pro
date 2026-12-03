@@ -620,6 +620,37 @@ EXPECTED;
         $this->assertEquals(88, $report->score());
     }
 
+    #[Test]
+    public function it_links_pages_to_their_entries_and_terms()
+    {
+        $this->generateEntries(1)->generateTerms(1);
+
+        Report::create()->save()->generate();
+
+        $editUrls = Report::find(1)->pages()->keyBy->id()->map->editUrl();
+
+        $this->assertSame(Entry::all()->first()->editUrl(), $editUrls[Entry::all()->first()->id()]);
+        $this->assertSame(Term::all()->first()->editUrl(), $editUrls['topics::test-term-1']);
+    }
+
+    #[Test]
+    public function it_has_no_edit_url_for_a_page_whose_entry_was_deleted()
+    {
+        $this->generateEntries(1);
+
+        Report::create()->save()->generate();
+
+        Entry::all()->each->delete();
+
+        // A term repository may not cope with an id that isn't a term's (the eloquent driver's splits it on "::").
+        Term::shouldReceive('find')->never();
+
+        $page = Report::find(1)->pages()->first();
+
+        $this->assertNull($page->model());
+        $this->assertNull($page->editUrl());
+    }
+
     private function generateReportWithDuplicateTitles()
     {
         collect(range(1, 5))->each(function ($i) {
