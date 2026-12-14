@@ -168,7 +168,7 @@ return [
         'age_days' => 'Vor :count Tagen erstellt.',
         'age_stale' => 'Erstellt :ago.',
         'stale_detail' => 'Seither hat sich vermutlich einiges geändert.',
-        'new_report' => 'Neuer Bericht',
+        'view_reports' => 'Berichte ansehen',
         'changes' => '{0} Seither wurde nichts bearbeitet.|{1} Seither wurde ein Eintrag bearbeitet.|[2,*] Seither wurden :count Einträge bearbeitet.',
         'rules_checked' => '{1}1 Regel geprüft|[0,*]:count Regeln geprüft',
         'rules_passed' => '{1}1 Regel bestanden|[0,*]:count Regeln bestanden',

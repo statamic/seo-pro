@@ -76,7 +76,7 @@ const daysSince = (date) => {
 <template>
     <Widget :title :href="reportsUrl" :icon>
         <template #actions>
-            <Button :href="reportsUrl" size="sm" :text="__('seo-pro::messages.reports')" />
+            <Button :href="reportsUrl" size="sm" :text="__('seo-pro::messages.widget.view_reports')" />
         </template>
 
         <div
@@ -219,7 +219,7 @@ const daysSince = (date) => {
                             v-if="report.stale"
                             variant="ghost"
                             size="sm"
-                            :text="__('seo-pro::messages.widget.new_report')"
+                            :text="__('seo-pro::messages.generate_report')"
                             :href="createUrl"
                         />
                     </div>
