@@ -2,8 +2,12 @@
 
 namespace Statamic\SeoPro\Reporting;
 
+use Statamic\Support\Traits\FluentlyGetsAndSets;
+
 abstract class Rule
 {
+    use FluentlyGetsAndSets;
+
     protected $page;
     protected $report;
     protected $validatesPages = true;
@@ -13,18 +17,30 @@ abstract class Rule
         return class_basename(static::class);
     }
 
+    /** @deprecated Use report() instead. */
     public function setReport(Report $report)
     {
-        $this->report = $report;
-
-        return $this;
+        return $this->report($report);
     }
 
+    public function report(?Report $report = null)
+    {
+        return $this
+            ->fluentlyGetOrSet('report')
+            ->args(func_get_args());
+    }
+
+    /** @deprecated Use page() instead. */
     public function setPage(Page $page)
     {
-        $this->page = $page;
+        return $this->page($page);
+    }
 
-        return $this;
+    public function page(?Page $page = null)
+    {
+        return $this
+            ->fluentlyGetOrSet('page')
+            ->args(func_get_args());
     }
 
     public function validatesPages()

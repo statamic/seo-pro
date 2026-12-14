@@ -3,14 +3,17 @@
 namespace Statamic\SeoPro\Reporting;
 
 use Illuminate\Contracts\Support\Arrayable;
-use Statamic\Facades\Data;
-use Statamic\Facades\File;
-use Statamic\Facades\YAML;
+use Statamic\Facades\Entry;
+use Statamic\Facades\Term;
+use Statamic\SeoPro\Facades\Report as ReportFacade;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
+use Statamic\Support\Traits\FluentlyGetsAndSets;
 
 class Page implements Arrayable
 {
+    use FluentlyGetsAndSets;
+
     protected $id;
     protected $data;
     protected $report;
@@ -23,11 +26,10 @@ class Page implements Arrayable
         $this->report = $report;
     }
 
+    /** @deprecated Use results() instead. */
     public function setResults($results)
     {
-        $this->results = $results;
-
-        return $this;
+        return $this->results($results);
     }
 
     public function report()
@@ -35,9 +37,16 @@ class Page implements Arrayable
         return $this->report;
     }
 
-    public function results()
+    public function results($results = null)
     {
-        return $this->results;
+        return $this
+            ->fluentlyGetOrSet('results')
+            ->args(func_get_args());
+    }
+
+    public function data()
+    {
+        return $this->data;
     }
 
     public function validate()
@@ -51,7 +60,11 @@ class Page implements Arrayable
                 continue;
             }
 
-            $rule->setReport($this->report())->setPage($this)->process();
+            $rule
+                ->report($this->report())
+                ->page($this)
+                ->process();
+
             $results[$rule->id()] = $rule->save();
         }
 
@@ -109,7 +122,9 @@ class Page implements Arrayable
                 continue;
             }
 
-            $rule->setPage($this)->load($array);
+            $rule
+                ->page($this)
+                ->load($array);
 
             $results[] = [
                 'handle' => $rule->id(),
@@ -140,28 +155,25 @@ class Page implements Arrayable
 
     public function save()
     {
-        $data = [
-            'id' => $this->id,
-            'data' => $this->data,
-            'results' => $this->results,
-        ];
-
-        File::put($this->path(), YAML::dump($data));
+        ReportFacade::savePage($this);
     }
 
-    protected function path()
+    public function fileData()
     {
-        $key = md5($this->id);
-        $parts = array_slice(str_split($key, 2), 0, 2);
-
-        return storage_path(vsprintf('statamic/seopro/reports/%s/pages/%s/%s.yaml', [
-            $this->report->id(), implode('/', $parts), $key,
-        ]));
+        return [
+            'id' => $this->id(),
+            'data' => $this->data(),
+            'results' => $this->results(),
+        ];
     }
 
     public function model()
     {
-        return Data::find($this->id);
+        // A page is an entry or a term ("taxonomy::slug"). Only the matching repository is asked, so an
+        // id whose content is gone is never handed on to repositories that expect another kind of id.
+        return Str::contains($this->id, '::')
+            ? Term::find($this->id)
+            : Entry::find($this->id);
     }
 
     public function editUrl()

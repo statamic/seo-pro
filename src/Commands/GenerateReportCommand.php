@@ -31,11 +31,22 @@ class GenerateReportCommand extends Command
      */
     public function handle()
     {
+        $id = $this->option('report');
+        $report = is_null($id) ? Report::create() : Report::find($id);
+
+        if (! $report) {
+            $this->warn("Report [{$id}] no longer exists.");
+
+            return;
+        }
+
+        if ($report->isGenerated()) {
+            return;
+        }
+
         $this->line('Generating...');
 
-        $id = $this->option('report');
-
-        $report = Report::create($id)->generate();
+        $report->generate();
 
         $this->info("Report <comment>[{$report->id()}]</comment> generated.");
     }
