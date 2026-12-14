@@ -12,6 +12,11 @@ class NoUnderscoresInUrl extends Rule
 
     protected $passes;
 
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.no_underscores_in_url_label');
+    }
+
     public function actionablePill()
     {
         return __('seo-pro::messages.rules.no_underscores_in_url_actionable_pill');
