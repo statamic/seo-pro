@@ -5,6 +5,7 @@ namespace Statamic\SeoPro\Reporting;
 use Carbon\Carbon;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Jsonable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Statamic\Facades\Entry;
@@ -225,33 +226,35 @@ class Report implements Arrayable, Jsonable
 
     protected function resultsToArray()
     {
-        if (! $results = $this->results()) {
-            return [];
-        }
-
-        $array = [];
-
-        foreach ($results as $class => $result) {
-            $class = "Statamic\\SeoPro\\Reporting\\Rules\\$class";
-
-            if (! class_exists($class)) {
-                continue;
-            }
-
-            $rule = (new $class)->setReport($this);
-
-            $rule->load($result);
-
-            $array[] = [
+        return $this->rules()
+            ->map(fn (Rule $rule) => [
                 'handle' => $rule->id(),
                 'is_filterable' => $rule->validatesPages(),
                 'description' => $rule->description(),
                 'status' => $rule->status(),
                 'comment' => $rule->comment(),
-            ];
-        }
+            ])
+            ->all();
+    }
 
-        return $array;
+    public function rules(): Collection
+    {
+        return collect($this->results())
+            ->map(function ($result, string $handle) {
+                $class = "Statamic\\SeoPro\\Reporting\\Rules\\$handle";
+
+                if (! class_exists($class)) {
+                    return null;
+                }
+
+                $rule = (new $class)->setReport($this);
+
+                $rule->load($result);
+
+                return $rule;
+            })
+            ->filter()
+            ->values();
     }
 
     public function toJson($options = 0)

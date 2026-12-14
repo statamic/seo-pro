@@ -1,5 +1,5 @@
 <script setup>
-import {Fieldtype} from '@statamic/cms';
+import { Fieldtype } from '@statamic/cms';
 import { Input } from '@statamic/cms/ui';
 
 const emit = defineEmits(Fieldtype.emits);
@@ -7,21 +7,21 @@ const props = defineProps(Fieldtype.props);
 const { name, isReadOnly, update, expose } = Fieldtype.use(emit, props);
 
 function onInput(value) {
-	if (!value) {
-		return update(value);
-	}
+    if (!value) {
+        return update(value);
+    }
 
-	const siteUrl = props.meta.site_url;
+    const siteUrl = props.meta.site_url;
 
-	if (siteUrl && value.startsWith(siteUrl)) {
-		value = value.substring(siteUrl.length);
-	}
+    if (siteUrl && value.startsWith(siteUrl)) {
+        value = value.substring(siteUrl.length);
+    }
 
-	if (!value.startsWith('/')) {
-		value = '/' + value;
-	}
+    if (!value.startsWith('/')) {
+        value = '/' + value;
+    }
 
-	update(value);
+    update(value);
 }
 
 defineExpose(expose);

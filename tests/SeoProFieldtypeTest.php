@@ -3,9 +3,11 @@
 namespace Tests;
 
 use Illuminate\Support\Facades\Request;
+use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\User;
 use Statamic\Fields\Field;
 use Statamic\Fields\Value;
 use Statamic\SeoPro\Fields;
@@ -83,6 +85,22 @@ class SeoProFieldtypeTest extends TestCase
         $this->assertEquals('Foo', (string) $augment['title']);
         $this->assertEquals('Bar', (string) $augment['description']);
         $this->assertEquals('Cool Runnings', (string) $augment['site_name']); // Site default
+    }
+
+    #[Test]
+    public function it_inherits_section_defaults_when_creating_an_entry()
+    {
+        Collection::make('pages')
+            ->cascade(['seo' => ['title' => '{{ custom_title ?? title }}']])
+            ->save();
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->get(cp_route('collections.entries.create', ['pages', 'default']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('values.seo.title', ['source' => 'inherit', 'value' => null])
+            );
     }
 
     #[Test]

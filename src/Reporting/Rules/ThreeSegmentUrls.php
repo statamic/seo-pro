@@ -10,6 +10,11 @@ class ThreeSegmentUrls extends Rule
 
     protected $slashes;
 
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.three_segment_urls_label');
+    }
+
     public function actionablePill()
     {
         return __('seo-pro::messages.rules.three_segment_urls_actionable_pill');

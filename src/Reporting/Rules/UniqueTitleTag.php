@@ -15,6 +15,11 @@ class UniqueTitleTag extends Rule
      */
     protected $count;
 
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.unique_title_label');
+    }
+
     public function actionablePill()
     {
         return __('seo-pro::messages.rules.unique_title_actionable_pill');

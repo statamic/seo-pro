@@ -12,6 +12,11 @@ class SiteName extends Rule
     protected $validatesPages = false;
     protected $passes;
 
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.site_name_label');
+    }
+
     public function description()
     {
         return Site::hasMultiple()

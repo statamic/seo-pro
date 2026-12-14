@@ -99,6 +99,7 @@ return [
     'import_redirects' => 'Omleidingen importeren',
     'import_redirects_instructions' => 'Upload een CSV-bestand met de omleidingen die je wilt importeren. Het CSV-bestand moet een kopregel hebben met de volgende kolommen:',
     'import_redirects_instructions_2' => 'Tenzij anders opgegeven, worden nieuwe omleidingen standaard ingeschakeld. Als er al een omleiding bestaat met dezelfde bron-URL, wordt deze bijgewerkt.',
+    'import_redirects_missing_columns' => 'Het CSV-bestand moet minstens twee kolommen bevatten: source, destination.',
     'redirects_imported' => ':created omleiding(en) aangemaakt, :updated omleiding(en) bijgewerkt.',
 
     'rules' => [

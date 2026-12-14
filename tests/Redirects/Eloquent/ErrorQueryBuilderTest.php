@@ -31,6 +31,7 @@ class ErrorQueryBuilderTest extends TestCase
         ErrorModel::create([
             'site' => 'default',
             'url' => '/missing-page',
+            'url_hash' => md5('/missing-page'),
             'hits' => 3,
             'last_hit_at' => '2026-04-21 12:00:00',
             'data' => [],
@@ -39,6 +40,7 @@ class ErrorQueryBuilderTest extends TestCase
         ErrorModel::create([
             'site' => 'default',
             'url' => '/another-page',
+            'url_hash' => md5('/another-page'),
             'hits' => 1,
             'last_hit_at' => '2026-04-20 10:00:00',
             'data' => [],
