@@ -10,12 +10,15 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Statamic\Facades\Entry;
 use Statamic\Facades\File;
-use Statamic\Facades\Folder;
 use Statamic\Facades\Term;
-use Statamic\Facades\YAML;
+use Statamic\SeoPro\Facades\Report as ReportFacade;
+use Statamic\SeoPro\Reporting\File\ReportRepository as FileReportRepository;
+use Statamic\Support\Traits\FluentlyGetsAndSets;
 
 class Report implements Arrayable, Jsonable
 {
+    use FluentlyGetsAndSets;
+
     const GENERATING_CACHE_KEY_SUFFIX = 'generating';
     const CONTENT_CACHE_KEY_SUFFIX = 'content';
     const PAGES_CACHE_KEY_SUFFIX = 'pages';
@@ -42,32 +45,27 @@ class Report implements Arrayable, Jsonable
 
     public static function create($id = null)
     {
-        $report = new static;
-
-        return $report
-            ->clearCaches()
-            ->setId($id ?: static::nextId());
+        return (new static)->id($id);
     }
 
-    public function setId($id)
-    {
-        $this->id = $id;
-
-        return $this;
-    }
-
+    /** @deprecated Save the report and use id() instead. */
     public static function nextId()
     {
-        if (! $latest = static::latest()) {
-            return 1;
-        }
-
-        return $latest->id() + 1;
+        return (static::latest()?->id() ?? 0) + 1;
     }
 
-    public function id()
+    /** @deprecated Use id() instead. */
+    public function setId($id)
     {
-        return (int) $this->id;
+        return $this->id($id);
+    }
+
+    public function id($id = null)
+    {
+        return $this
+            ->fluentlyGetOrSet('id')
+            ->setter(fn ($id) => $id ? (int) $id : null)
+            ->args(func_get_args());
     }
 
     public function date()
@@ -77,6 +75,10 @@ class Report implements Arrayable, Jsonable
 
     public function queueGenerate()
     {
+        if (! $this->id()) {
+            $this->save();
+        }
+
         if ($this->isGenerating()) {
             return $this;
         }
@@ -102,6 +104,8 @@ class Report implements Arrayable, Jsonable
 
     public function generate()
     {
+        $this->save();
+
         // The last chunk will trigger a `finalize()` call on our report,
         // which is important when chunks are being run asyncronously.
         $this
@@ -113,15 +117,14 @@ class Report implements Arrayable, Jsonable
 
     protected function hasRemainingChunks()
     {
-        return File::exists($this->chunksFolder())
-            && File::getFolders($this->chunksFolder())->isNotEmpty();
+        return ReportFacade::hasChunks($this);
     }
 
     protected function chunks()
     {
-        $chunks = $this
+        return $this
             ->allContent()
-            ->chunk(config('statamic.seo-pro.reports.queue_chunk_size'))
+            ->chunk(config('statamic.seo-pro.reports.queue_chunk_size', 1000))
             ->map(function ($chunk, $id) {
                 return app()
                     ->makeWith(Chunk::class, [
@@ -131,18 +134,11 @@ class Report implements Arrayable, Jsonable
                     ])
                     ->save();
             });
-
-        // Save to update report status now that we have chunks in storage
-        $this->save();
-
-        return $chunks;
     }
 
     public function finalize()
     {
-        if (File::exists($dir = $this->chunksFolder())) {
-            File::delete($dir);
-        }
+        ReportFacade::deleteChunks($this);
 
         $this
             ->withPages()
@@ -174,7 +170,9 @@ class Report implements Arrayable, Jsonable
         foreach (static::$rules as $class) {
             $rule = new $class;
 
-            $rule->setReport($this)->process();
+            $rule
+                ->report($this)
+                ->process();
 
             $results[$rule->id()] = $rule->save();
         }
@@ -257,7 +255,7 @@ class Report implements Arrayable, Jsonable
                     return null;
                 }
 
-                $rule = (new $class)->setReport($this);
+                $rule = (new $class)->report($this);
 
                 $rule->load($result);
 
@@ -287,13 +285,7 @@ class Report implements Arrayable, Jsonable
             return $this;
         }
 
-        $dir = storage_path(sprintf('statamic/seopro/reports/%s/pages', $this->id));
-
-        $files = Folder::getFilesRecursively($dir);
-
-        $this->pages = collect($files)
-            ->map(fn ($file) => YAML::parse(File::get($file)))
-            ->map(fn ($yaml) => (new Page($yaml['id'], $yaml['data'], $this))->setResults($yaml['results']))
+        $this->pages = ReportFacade::pages($this)
             ->sortBy
             ->url()
             ->values();
@@ -329,24 +321,12 @@ class Report implements Arrayable, Jsonable
 
     public static function all()
     {
-        $folders = collect(Folder::getFolders(static::preparePath()));
-
-        if ($folders->isEmpty()) {
-            return $folders;
-        }
-
-        return $folders
-            ->map(fn ($path) => (int) pathinfo($path)['filename'])
-            ->map(fn ($id) => static::find($id))
-            ->filter()
-            ->sortByDesc
-            ->id()
-            ->values();
+        return ReportFacade::all();
     }
 
     public static function latest()
     {
-        return static::all()->first();
+        return ReportFacade::latest();
     }
 
     public static function latestGenerated()
@@ -356,13 +336,7 @@ class Report implements Arrayable, Jsonable
 
     public static function find($id)
     {
-        $instance = static::create($id);
-
-        if (! $instance->exists()) {
-            return;
-        }
-
-        return $instance->load();
+        return ReportFacade::find($id);
     }
 
     public function fresh()
@@ -370,16 +344,27 @@ class Report implements Arrayable, Jsonable
         return static::find($this->id());
     }
 
+    /** @deprecated Use Report::find() instead. */
+    public function exists()
+    {
+        return $this->id() && $this->fresh() !== null;
+    }
+
+    /** @deprecated Use Report::find() instead. */
+    public function load()
+    {
+        if ($this->id() && $report = $this->fresh()) {
+            return $this->hydrate($report->raw);
+        }
+    }
+
     public function save()
     {
-        File::put($this->path(), YAML::dump($this->raw = [
-            'date' => $this->date ?? now()->timestamp,
-            'status' => $this->status(),
-            'score' => $this->score(),
-            'pages_crawled' => $this->pagesCrawled(),
-            'pages_actionable' => $this->pagesActionable(),
-            'results' => $this->results,
-        ]));
+        $this->date ??= now()->timestamp;
+
+        $this->raw = $this->fileData();
+
+        ReportFacade::save($this);
 
         static::deleteOldReports();
 
@@ -388,34 +373,57 @@ class Report implements Arrayable, Jsonable
 
     public function delete()
     {
-        File::delete($this->parentFolder());
+        ReportFacade::delete($this);
 
         return $this->clearCaches();
     }
 
+    /** @deprecated Only applicable to file reports. */
     public function parentFolder()
     {
-        return storage_path('statamic/seopro/reports/'.$this->id);
+        return app(FileReportRepository::class)->reportDirectory($this->id());
     }
 
+    /** @deprecated Only applicable to file reports. */
     public function chunksFolder()
     {
-        return storage_path('statamic/seopro/reports/'.$this->id.'/chunks');
+        return app(FileReportRepository::class)->chunksDirectory($this->id());
     }
 
+    /** @deprecated Only applicable to file reports. */
     public function path()
     {
-        return storage_path('statamic/seopro/reports/'.$this->id.'/report.yaml');
+        return app(FileReportRepository::class)->reportPath($this->id());
     }
 
-    public function exists()
+    /** @deprecated The file repository creates directories when saving reports. */
+    public static function preparePath($path = null)
     {
-        return File::exists($this->path());
+        $directory = app(FileReportRepository::class)->directory();
+        $path = $path ? $directory.'/'.$path : $directory;
+
+        if (! File::exists($path)) {
+            File::makeDirectory($path);
+        }
+
+        return $path;
     }
 
-    public function load()
+    public function fileData()
     {
-        $this->raw = YAML::parse(File::get($this->path()));
+        return [
+            'date' => $this->date ?? now()->timestamp,
+            'status' => $this->status(),
+            'score' => $this->score(),
+            'pages_crawled' => $this->pagesCrawled(),
+            'pages_actionable' => $this->pagesActionable(),
+            'results' => $this->results,
+        ];
+    }
+
+    public function hydrate(array $raw)
+    {
+        $this->raw = $raw;
 
         $this->date = $this->raw['date'];
         $this->results = $this->raw['results'];
@@ -489,7 +497,9 @@ class Report implements Arrayable, Jsonable
         foreach ($this->results as $class => $result) {
             $class = "Statamic\\SeoPro\\Reporting\\Rules\\$class";
             $rule = new $class;
-            $rule->setReport($this)->load($result);
+            $rule
+                ->report($this)
+                ->load($result);
 
             $maxPoints += $rule->maxPoints();
             $demerits += $rule->demerits();
@@ -500,17 +510,6 @@ class Report implements Arrayable, Jsonable
         $this->score = round($score);
 
         return $this;
-    }
-
-    public static function preparePath($path = null)
-    {
-        $path = collect([storage_path('statamic/seopro/reports'), $path])->filter()->implode('/');
-
-        if (! File::exists($path)) {
-            File::makeDirectory($path, 0755, true);
-        }
-
-        return $path;
     }
 
     protected function allContent()
@@ -565,16 +564,7 @@ class Report implements Arrayable, Jsonable
             return false;
         }
 
-        $reports = collect(app('files')->directories(storage_path('statamic/seopro/reports')));
-
-        $keepReports = $reports
-            ->keyBy(fn ($path) => pathinfo($path)['basename'])
-            ->sortKeysDesc()
-            ->take($keep);
-
-        $reports
-            ->reject(fn ($path) => $keepReports->contains($path))
-            ->each(fn ($path) => app('files')->deleteDirectory($path));
+        static::all()->slice($keep)->each->delete();
 
         return true;
     }

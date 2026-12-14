@@ -42,6 +42,7 @@ use Statamic\SeoPro\Redirects\Stache\ErrorsStore;
 use Statamic\SeoPro\Redirects\Stache\RedirectsStore;
 use Statamic\SeoPro\Reporting\Page;
 use Statamic\SeoPro\Reporting\Report;
+use Statamic\SeoPro\Reporting\ReportRepository;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\Stache\Stache;
 use Statamic\Statamic;
@@ -96,6 +97,7 @@ class ServiceProvider extends AddonServiceProvider
             ->bootAddonGlidePresets()
             ->bootRedirects()
             ->bootBrokenLinks()
+            ->bootReports()
             ->bootRouteBindings()
             ->bootGit()
             ->bootAddonScheduledCommands()
@@ -302,6 +304,17 @@ class ServiceProvider extends AddonServiceProvider
                 return $variables && User::current()->can('edit', $variables) ? $variables->editUrl() : null;
             },
         );
+
+        return $this;
+    }
+
+    protected function bootReports()
+    {
+        Statamic::repository(ReportRepository::class, Reporting\File\ReportRepository::class);
+
+        if (config('statamic.seo-pro.reports.driver') === 'database') {
+            Statamic::repository(ReportRepository::class, Reporting\Eloquent\ReportRepository::class);
+        }
 
         return $this;
     }

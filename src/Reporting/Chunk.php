@@ -4,9 +4,8 @@ namespace Statamic\SeoPro\Reporting;
 
 use Illuminate\Support\Facades\Cache;
 use Statamic\Facades\Data;
-use Statamic\Facades\File;
-use Statamic\Facades\YAML;
 use Statamic\SeoPro\Cascade;
+use Statamic\SeoPro\Facades\Report as ReportFacade;
 use Statamic\SeoPro\GetsSectionDefaults;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 
@@ -25,23 +24,33 @@ class Chunk
         $this->report = $report;
     }
 
-    protected function folderPath()
+    public function id()
     {
-        return $this->report->chunksFolder()."/{$this->id}";
+        return $this->id;
     }
 
-    protected function yamlPath()
+    public function contentIds()
     {
-        return $this->folderPath().'/chunk.yaml';
+        return $this->contentIds;
+    }
+
+    public function report()
+    {
+        return $this->report;
     }
 
     public function save()
     {
-        File::put($this->yamlPath(), YAML::dump([
-            'ids' => $this->contentIds,
-        ]));
+        ReportFacade::saveChunk($this);
 
         return $this;
+    }
+
+    public function fileData()
+    {
+        return [
+            'ids' => $this->contentIds(),
+        ];
     }
 
     public function queueGenerate()
@@ -55,22 +64,27 @@ class Chunk
 
     protected function generate($ids)
     {
-        $content = Cache::get($this->report->cacheKey(Report::CONTENT_CACHE_KEY_SUFFIX));
+        if (ReportFacade::hasChunk($this)) {
+            $content = Cache::get($this->report->cacheKey(Report::CONTENT_CACHE_KEY_SUFFIX));
 
-        foreach ($ids as $id) {
-            $this->createPage($content[$id] ?? Data::find($id))?->save();
+            foreach ($ids as $id) {
+                $this->createPage($content[$id] ?? Data::find($id))?->save();
+            }
         }
 
-        File::delete($this->folderPath());
+        Cache::lock($this->report->cacheKey('chunks'), 300)
+            ->block(5, function () {
+                ReportFacade::deleteChunk($this);
 
-        if ($this->wasLastChunk()) {
-            $this->report->finalize();
-        }
+                if ($this->wasLastChunk() && $this->report->fresh()?->isGenerated() === false) {
+                    $this->report->finalize();
+                }
+            });
     }
 
     protected function wasLastChunk()
     {
-        return File::getFolders($this->report->chunksFolder())->isEmpty();
+        return ! ReportFacade::hasChunks($this->report);
     }
 
     protected function createPage($content)
