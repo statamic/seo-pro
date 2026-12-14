@@ -4,11 +4,13 @@ namespace Statamic\SeoPro\Widgets;
 
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\File;
+use Statamic\Contracts\Query\Builder;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
 use Statamic\SeoPro\Reporting\Report;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
+use Statamic\Stache\Query\Builder as StacheBuilder;
 use Statamic\Widgets\VueComponent;
 use Statamic\Widgets\Widget;
 
@@ -216,9 +218,18 @@ class SeoProWidget extends Widget
             return null;
         }
 
-        $since = $report->date()->timestamp;
+        return static::countEditedSince(Entry::query()->whereNull('redirect'), $report)
+            + static::countEditedSince(Term::query(), $report);
+    }
 
-        return Entry::query()->whereNull('redirect')->where('updated_at', '>', $since)->count()
-            + Term::query()->where('updated_at', '>', $since)->count();
+    private static function countEditedSince(Builder $query, Report $report): int
+    {
+        $date = $query instanceof StacheBuilder
+            ? $report->date()->timestamp
+            : $report->date();
+
+        return $query
+            ->where('updated_at', '>', $date)
+            ->count();
     }
 }
