@@ -78,7 +78,6 @@ Route::statamic('search', 'search/index', [
 ]);
 ```
 
-
 ## File Usage
 
 For advanced devs, you may bypass the CP and configure your SEO settings through files. There are 3 sorts of values you may save.
@@ -86,7 +85,7 @@ For advanced devs, you may bypass the CP and configure your SEO settings through
 ### Custom Hardcoded Strings
 
 ```yaml
-title: "A hardcoded string"
+title: 'A hardcoded string'
 ```
 
 ### Field References
@@ -96,8 +95,8 @@ Prefix a field name with `@seo:` to have that field's value referenced automatic
 A field in a specific fieldset may be specified (this is how the CP will save them). The fieldset is completely optional and currently provides no additional benefit.
 
 ```yaml
-title: "@seo:title"
-title: "@seo:post/title"  # with optional fieldset
+title: '@seo:title'
+title: '@seo:post/title' # with optional fieldset
 ```
 
 ### Antlers Templating
@@ -415,7 +414,7 @@ You may also override the default `meta.antlers.html` view, though it is not pub
 
 A `sitemap.xml` route is automatically generated for you.
 
-When using multi-site, SEO Pro creates unique sitemaps for each _domain_. If you use multi-site with one domain, a _single_ sitemap gets created and the [`hreflang` attribute](https://developers.google.com/search/docs/specialty/international/localized-versions#sitemap) is getting added to the XML making it easier for search engines to discover localizations of content across your sites. 
+When using multi-site, SEO Pro creates unique sitemaps for each _domain_. If you use multi-site with one domain, a _single_ sitemap gets created and the [`hreflang` attribute](https://developers.google.com/search/docs/specialty/international/localized-versions#sitemap) is getting added to the XML making it easier for search engines to discover localizations of content across your sites.
 
 Probably easier to understand with an example:
 
@@ -562,7 +561,6 @@ Or if you prefer to render your own SEO meta HTML by hand, you can access the SE
 ```
 
 **Tip:** Feel free to browse the schema and test output through the GraphiQL explorer in your CP at `/cp/graphiql`.
-
 
 ## Uninstalling
 
