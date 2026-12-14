@@ -159,7 +159,7 @@ By default, reports are stored as YAML files in the `storage/statamic/seopro/rep
 ],
 ```
 
-Where the filesystem is not shared between processes or does not survive a deploy (containers, serverless platforms, autoscaled instances), a report written by one process is never seen by the next request. In that case you may store reports in the database by changing the driver:
+Alternatively, you may store reports in the database by changing the driver:
 
 ```php
 // config/statamic/seo-pro.php
