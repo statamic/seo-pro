@@ -4,17 +4,11 @@ import { Heading } from '@statamic/cms/ui';
 import { NumberFormatter } from '@statamic/cms';
 import { Link } from '@statamic/cms/inertia';
 
-const props = defineProps({
-	score: Number,
-	href: String,
-	// Smaller ring in the wide layout when there is no rules table next to it.
-	compact: Boolean,
-});
+const props = defineProps({ score: Number, href: String, compact: Boolean });
 
-const R = 16.6;
-const CIRCUMFERENCE = 2 * Math.PI * R;
-// Gap between the arc and the track, in px.
-const GAP = 3;
+const RADIUS = 16.6;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const GAP_PX = 3;
 
 const id = useId();
 
@@ -38,31 +32,23 @@ const hoverColor = computed(() => ({
 
 const formatted = computed(() => NumberFormatter.format(props.score / 100, 'percent'));
 
-// Short piece at the end of the arc that is drawn again without the mask,
-// so the mask only cuts the gap in front of the arc's start (97–99%).
 const tail = computed(() => Math.min(props.score, 2));
 
-// One SVG per layout, switched by container query. The line is 10px thick in
-// every size, and the gap depends on both size and stroke width, which CSS
-// alone can't switch.
 const rings = computed(() => [
 	{ px: 128, stroke: 2.8, class: '@2xl/widget:hidden!' },
 	props.compact
 		? { px: 144, stroke: 2.5, class: 'hidden @2xl/widget:block!' }
 		: { px: 176, stroke: 2.045, class: 'hidden @2xl/widget:block!' },
 ].map((ring, i) => {
-	const gap = GAP * 36 / ring.px;
+	const gap = GAP_PX * 36 / ring.px;
 
 	return {
 		...ring,
 		mask: `${id}-mask-${i}`,
-		// Cuts the track at the end of the arc, 3px wider than the stroke on each side.
 		cutWidth: ring.stroke + 2 * gap,
-		// Drop the rest of the track when less than half a stroke of it would
-		// remain visible between the cut and the arc's start.
 		trackVisible: props.score <= 0
 			|| (100 - props.score) / 100 * CIRCUMFERENCE - ring.stroke - gap >= ring.stroke / 2,
-		innerR: R - ring.stroke / 2 - gap,
+		innerRadius: RADIUS - ring.stroke / 2 - gap,
 	};
 }));
 </script>
@@ -86,7 +72,7 @@ const rings = computed(() => [
 			<circle
 				cx="18"
 				cy="18"
-				:r="ring.innerR"
+				:r="ring.innerRadius"
 				fill="currentColor"
 				class="opacity-0 transition-opacity duration-150 motion-reduce:transition-none group-hover:opacity-100! group-focus-visible:opacity-100!"
 				:class="hoverColor"
@@ -96,7 +82,7 @@ const rings = computed(() => [
 				<circle
 					cx="18"
 					cy="18"
-					:r="R"
+					:r="RADIUS"
 					fill="none"
 					stroke="black"
 					:stroke-width="ring.cutWidth"
@@ -110,7 +96,7 @@ const rings = computed(() => [
 				v-if="ring.trackVisible"
 				cx="18"
 				cy="18"
-				:r="R"
+				:r="RADIUS"
 				stroke="currentColor"
 				:stroke-width="ring.stroke"
 				class="text-gray-200 dark:text-gray-700"
@@ -120,7 +106,7 @@ const rings = computed(() => [
 				v-if="score >= 100"
 				cx="18"
 				cy="18"
-				:r="R"
+				:r="RADIUS"
 				stroke="currentColor"
 				:stroke-width="ring.stroke"
 				:class="strokeColor"
@@ -129,7 +115,7 @@ const rings = computed(() => [
 				<circle
 					cx="18"
 					cy="18"
-					:r="R"
+					:r="RADIUS"
 					stroke="currentColor"
 					:stroke-width="ring.stroke"
 					stroke-linecap="round"
@@ -140,7 +126,7 @@ const rings = computed(() => [
 				<circle
 					cx="18"
 					cy="18"
-					:r="R"
+					:r="RADIUS"
 					stroke="currentColor"
 					:stroke-width="ring.stroke"
 					stroke-linecap="round"

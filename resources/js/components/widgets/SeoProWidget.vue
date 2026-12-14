@@ -13,25 +13,15 @@ defineProps({
 	report: Object,
 });
 
-// Rule names that are currently cut off, measured on hover.
 const truncated = ref({});
 </script>
 
 <template>
 	<Widget :title :href="reportsUrl" :icon>
 		<template #actions>
-			<!-- "Reports" rather than "View All" (Recent Errors widget): the title doesn't say what "all" would be. -->
 			<Button :href="reportsUrl" size="sm" :text="__('seo-pro::messages.reports')" />
 		</template>
 
-		<!--
-			Narrow: one column (date, ring, rules, buttons).
-			Wide (@2xl/widget): ring on the left, everything else in a column on the right.
-			The right column is "contents" when narrow, so its children share the outer gap.
-			The date is rendered twice so the DOM order matches the visual order in both
-			layouts (date before score for screen readers).
-			The "!" modifiers are needed because the core's utilities layer wins over addon-utilities.
-		-->
 		<div
 			class="px-4 pt-4 pb-3 text-sm flex flex-col gap-4"
 			:class="{ '@2xl/widget:flex-row! @2xl/widget:items-center! @2xl/widget:gap-x-10!': report }"
@@ -68,7 +58,6 @@ const truncated = ref({});
 							</HoverCard>
 						</div>
 
-						<!-- Open rules link to the report filtered by that rule; the last row sums up the passed ones. -->
 						<Table class="[&_table]:table-fixed border rounded-xl border-gray-200 dark:border-gray-700">
 							<TableRows>
 								<TableRow v-for="rule in report.openRules" :key="rule.handle" class="group/row">
