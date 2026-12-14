@@ -195,6 +195,22 @@ class ImportRedirectsTest extends TestCase
     }
 
     #[Test]
+    public function import_skips_rows_with_urls_longer_than_255_characters()
+    {
+        $longUrl = '/'.str_repeat('a', 255);
+
+        $this->uploadCsv("source,destination\n{$longUrl},/new\n/old,{$longUrl}\n/valid,/destination");
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->postJson(cp_route('seo-pro.redirects.import'), ['file' => ['import.csv']])
+            ->assertOk()
+            ->assertJson(['created' => 1, 'updated' => 0]);
+
+        $this->assertNotNull(Facades\Redirect::query()->where('source', '/valid')->first());
+    }
+
+    #[Test]
     public function import_validates_file_is_required()
     {
         $this
