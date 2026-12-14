@@ -61,8 +61,8 @@ class IdealMetaDescriptionLength extends Rule
             $rule = new static;
 
             $rule
-                ->setPage($page)
-                ->setReport($this->report)
+                ->page($page)
+                ->report($this->report)
                 ->load($page->results()[$this->id()]);
 
             $status = $rule->status();

@@ -20,8 +20,8 @@ trait FailsWhenPagesDontPass
         $rule = new static;
 
         $rule
-            ->setPage($page)
-            ->setReport($this->report)
+            ->page($page)
+            ->report($this->report)
             ->load($page->results()[$this->id()]);
 
         return $rule->status() === 'pass';

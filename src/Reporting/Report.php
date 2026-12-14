@@ -164,7 +164,9 @@ class Report implements Arrayable, Jsonable
         foreach (static::$rules as $class) {
             $rule = new $class;
 
-            $rule->setReport($this)->process();
+            $rule
+                ->report($this)
+                ->process();
 
             $results[$rule->id()] = $rule->save();
         }
@@ -247,7 +249,7 @@ class Report implements Arrayable, Jsonable
                     return null;
                 }
 
-                $rule = (new $class)->setReport($this);
+                $rule = (new $class)->report($this);
 
                 $rule->load($result);
 
@@ -444,7 +446,9 @@ class Report implements Arrayable, Jsonable
         foreach ($this->results as $class => $result) {
             $class = "Statamic\\SeoPro\\Reporting\\Rules\\$class";
             $rule = new $class;
-            $rule->setReport($this)->load($result);
+            $rule
+                ->report($this)
+                ->load($result);
 
             $maxPoints += $rule->maxPoints();
             $demerits += $rule->demerits();

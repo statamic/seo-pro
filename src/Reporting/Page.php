@@ -55,7 +55,11 @@ class Page implements Arrayable
                 continue;
             }
 
-            $rule->setReport($this->report())->setPage($this)->process();
+            $rule
+                ->report($this->report())
+                ->page($this)
+                ->process();
+
             $results[$rule->id()] = $rule->save();
         }
 
@@ -113,7 +117,9 @@ class Page implements Arrayable
                 continue;
             }
 
-            $rule->setPage($this)->load($array);
+            $rule
+                ->page($this)
+                ->load($array);
 
             $results[] = [
                 'handle' => $rule->id(),
