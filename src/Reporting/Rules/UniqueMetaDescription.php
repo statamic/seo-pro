@@ -15,6 +15,11 @@ class UniqueMetaDescription extends Rule
      */
     protected $count;
 
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.unique_description_label');
+    }
+
     public function actionablePill()
     {
         return __('seo-pro::messages.rules.unique_description_actionable_pill');

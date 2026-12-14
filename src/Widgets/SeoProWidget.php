@@ -9,6 +9,7 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
 use Statamic\SeoPro\Reporting\Report;
+use Statamic\SeoPro\Reporting\Rule;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\Stache\Query\Builder as StacheBuilder;
 use Statamic\Widgets\VueComponent;
@@ -16,17 +17,7 @@ use Statamic\Widgets\Widget;
 
 class SeoProWidget extends Widget
 {
-    private const STALE_AFTER_DAYS = 30;
-
-    private const RULE_LABELS = [
-        'SiteName' => 'site_name',
-        'UniqueTitleTag' => 'unique_title',
-        'IdealTitleLength' => 'title_length',
-        'UniqueMetaDescription' => 'unique_description',
-        'IdealMetaDescriptionLength' => 'description_length',
-        'NoUnderscoresInUrl' => 'no_underscores',
-        'ThreeSegmentUrls' => 'three_segments',
-    ];
+    private const int STALE_AFTER_DAYS = 30;
 
     public function component()
     {
@@ -50,19 +41,17 @@ class SeoProWidget extends Widget
             return null;
         }
 
-        $data = $report->toArray();
-
-        if (is_null($data['score'])) {
+        if (is_null($score = $report->score())) {
             return null;
         }
 
         $isStale = $report->date()->addDays(self::STALE_AFTER_DAYS)->isPast();
-        $rules = $this->rules($report, $data['results']);
+        $rules = $this->rules($report);
         $openRules = $rules->reject(fn ($rule) => $rule['status'] === 'pass')->values();
 
         return [
             'url' => cp_route('seo-pro.reports.show', $report->id()),
-            'score' => (int) round($data['score']),
+            'score' => (int) round($score),
             'date' => $report->date()->timestamp,
             'isStale' => $isStale,
             'changeCount' => $isStale ? null : $this->changesSince($report),
@@ -72,12 +61,12 @@ class SeoProWidget extends Widget
         ];
     }
 
-    private function rules(Report $report, array $results): Collection
+    private function rules(Report $report): Collection
     {
-        $counts = $report->results() ?? [];
+        $counts = $report->results();
 
-        return collect($results)->map(function (array $rule) use ($report, $counts) {
-            $count = $counts[$rule['handle']] ?? null;
+        return $report->rules()->map(function (Rule $rule) use ($report, $counts) {
+            $count = $counts[$rule->id()];
 
             $pageCount = match (true) {
                 is_array($count) => ($count['failures'] ?? 0) + ($count['warnings'] ?? 0),
@@ -85,13 +74,11 @@ class SeoProWidget extends Widget
                 default => null,
             };
 
-            $label = self::RULE_LABELS[$rule['handle']] ?? null;
-
             return [
-                'handle' => $rule['handle'],
-                'label' => $label ? __('seo-pro::messages.widget.rules.'.$label) : strip_tags($rule['description']),
-                'status' => $rule['status'],
-                'badge' => $rule['is_filterable'] && $pageCount !== null
+                'handle' => $rule->id(),
+                'label' => $rule->label(),
+                'status' => $rule->status(),
+                'badge' => $rule->validatesPages() && $pageCount !== null
                     ? trans_choice('seo-pro::messages.widget.pages', $pageCount, ['count' => $pageCount])
                     : __('seo-pro::messages.widget.site_wide'),
                 'url' => $this->ruleUrl($report, $rule),
@@ -99,13 +86,13 @@ class SeoProWidget extends Widget
         });
     }
 
-    private function ruleUrl(Report $report, array $rule): ?string
+    private function ruleUrl(Report $report, Rule $rule): ?string
     {
-        if ($rule['is_filterable']) {
-            return cp_route('seo-pro.reports.show', $report->id()).'?rule='.$rule['handle'];
+        if ($rule->validatesPages()) {
+            return cp_route('seo-pro.reports.show', $report->id()).'?rule='.$rule->id();
         }
 
-        if ($rule['handle'] !== 'SiteName' || ! User::current()?->can('edit seo site defaults')) {
+        if ($rule->id() !== 'SiteName' || ! User::current()?->can('edit seo site defaults')) {
             return null;
         }
 

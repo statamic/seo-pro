@@ -138,18 +138,13 @@ YAML);
         $this->assertNull($this->props()['report']);
     }
 
-    private function rules(array $rows, array $raw)
+    private function rules(array $results)
     {
-        $report = Mockery::mock(Report::class);
+        $report = Mockery::mock(Report::class)->makePartial();
         $report->shouldReceive('id')->andReturn(1);
-        $report->shouldReceive('results')->andReturn($raw);
+        $report->shouldReceive('results')->andReturn($results);
 
-        return $this->invoke('rules', $report, $rows);
-    }
-
-    private function row(string $handle, string $status, bool $filterable = true, string $description = ''): array
-    {
-        return ['handle' => $handle, 'is_filterable' => $filterable, 'description' => $description, 'status' => $status, 'comment' => ''];
+        return $this->invoke('rules', $report);
     }
 
     #[Test]
@@ -157,7 +152,7 @@ YAML);
     {
         $this->actingAsSuper();
 
-        $rule = $this->rules([$this->row('SiteName', 'fail', filterable: false)], ['SiteName' => false])->first();
+        $rule = $this->rules(['SiteName' => false])->first();
 
         $this->assertSame('Site name', $rule['label']);
         $this->assertSame('Site', $rule['badge']);
@@ -169,7 +164,7 @@ YAML);
     {
         $this->actingAs(User::make()->save());
 
-        $rule = $this->rules([$this->row('SiteName', 'fail', filterable: false)], ['SiteName' => false])->first();
+        $rule = $this->rules(['SiteName' => false])->first();
 
         $this->assertNull($rule['url']);
     }
@@ -177,7 +172,7 @@ YAML);
     #[Test]
     public function page_rules_count_pages_and_link_to_the_filtered_report()
     {
-        $rule = $this->rules([$this->row('NoUnderscoresInUrl', 'fail')], ['NoUnderscoresInUrl' => 3])->first();
+        $rule = $this->rules(['NoUnderscoresInUrl' => 3])->first();
 
         $this->assertSame('URL without underscores', $rule['label']);
         $this->assertSame('3 pages', $rule['badge']);
@@ -187,7 +182,7 @@ YAML);
     #[Test]
     public function one_page_is_singular()
     {
-        $rule = $this->rules([$this->row('ThreeSegmentUrls', 'warning')], ['ThreeSegmentUrls' => 1])->first();
+        $rule = $this->rules(['ThreeSegmentUrls' => 1])->first();
 
         $this->assertSame('1 page', $rule['badge']);
     }
@@ -195,10 +190,7 @@ YAML);
     #[Test]
     public function length_rules_count_failures_and_warnings_together()
     {
-        $rule = $this->rules(
-            [$this->row('IdealTitleLength', 'fail')],
-            ['IdealTitleLength' => ['failures' => 1, 'warnings' => 5]],
-        )->first();
+        $rule = $this->rules(['IdealTitleLength' => ['failures' => 1, 'warnings' => 5]])->first();
 
         $this->assertSame('6 pages', $rule['badge']);
     }
@@ -206,24 +198,14 @@ YAML);
     #[Test]
     public function rules_keep_the_status_and_order_of_the_report()
     {
-        $rules = $this->rules(
-            [$this->row('UniqueTitleTag', 'pass'), $this->row('IdealTitleLength', 'fail'), $this->row('ThreeSegmentUrls', 'warning')],
-            ['UniqueTitleTag' => 0, 'IdealTitleLength' => ['failures' => 1, 'warnings' => 0], 'ThreeSegmentUrls' => 2],
-        );
+        $rules = $this->rules([
+            'UniqueTitleTag' => 0,
+            'IdealTitleLength' => ['failures' => 1, 'warnings' => 0],
+            'ThreeSegmentUrls' => 2,
+        ]);
 
         $this->assertSame(['UniqueTitleTag', 'IdealTitleLength', 'ThreeSegmentUrls'], $rules->pluck('handle')->all());
         $this->assertSame(['pass', 'fail', 'warning'], $rules->pluck('status')->all());
-    }
-
-    #[Test]
-    public function unknown_rules_fall_back_to_the_description_without_markup()
-    {
-        $rule = $this->rules(
-            [$this->row('FutureRule', 'fail', description: '<strong>A future rule.</strong>')],
-            ['FutureRule' => 2],
-        )->first();
-
-        $this->assertSame('A future rule.', $rule['label']);
     }
 
     #[Test]

@@ -10,6 +10,7 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
 use Statamic\SeoPro\Reporting\Report;
+use Statamic\SeoPro\Reporting\Rules\SiteName;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\SeoPro\Widgets\SeoProWidget;
 
@@ -33,9 +34,7 @@ class WidgetTest extends LocalizedTestCase
         $widget = new SeoProWidget;
         $widget->setConfig([]);
 
-        $rule = ['handle' => 'SiteName', 'is_filterable' => false];
-
-        return (new ReflectionMethod($widget, 'ruleUrl'))->invoke($widget, Mockery::mock(Report::class), $rule);
+        return (new ReflectionMethod($widget, 'ruleUrl'))->invoke($widget, Mockery::mock(Report::class), new SiteName);
     }
 
     private function setSiteNames(array $names): void

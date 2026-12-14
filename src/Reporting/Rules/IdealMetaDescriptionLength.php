@@ -12,6 +12,11 @@ class IdealMetaDescriptionLength extends Rule
     protected $length;
     protected $warnings;
 
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.meta_description_length_label');
+    }
+
     public function actionablePill()
     {
         return __('seo-pro::messages.rules.meta_description_length_actionable_pill');
