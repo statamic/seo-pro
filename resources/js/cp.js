@@ -10,12 +10,12 @@ import ReportsShow from './pages/reports/Show.vue';
 import SectionDefaultsIndex from './pages/section-defaults/Index.vue';
 import SiteDefaultsEdit from './pages/site-defaults/Edit.vue';
 import SeoProFieldtype from './components/fieldtypes/SeoProFieldtype.vue';
-import PreviewsFieldtype from "./components/fieldtypes/PreviewsFieldtype.vue";
+import PreviewsFieldtype from './components/fieldtypes/PreviewsFieldtype.vue';
 import SourceFieldtype from './components/fieldtypes/SourceFieldtype.vue';
 import RedirectSourceFieldtype from './components/fieldtypes/RedirectSourceFieldtype.vue';
 import OpeningHoursFieldtype from './components/fieldtypes/OpeningHoursFieldtype.vue';
-import SeoProWidget from "./components/widgets/SeoProWidget.vue";
-import RecentErrorsWidget from "./components/widgets/RecentErrorsWidget.vue";
+import SeoProWidget from './components/widgets/SeoProWidget.vue';
+import RecentErrorsWidget from './components/widgets/RecentErrorsWidget.vue';
 
 Statamic.booting(() => {
     Statamic.$inertia.register('seo-pro::Index', Index);

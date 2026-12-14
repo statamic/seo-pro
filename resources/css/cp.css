@@ -1,7 +1,7 @@
-@import "@statamic/cms/tailwind.css";
+@import '@statamic/cms/tailwind.css';
 
 @source '../**/*.vue';
 
-label[for="field_seo"] {
+label[for='field_seo'] {
     @apply hidden;
 }

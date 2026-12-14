@@ -4,11 +4,14 @@ namespace Tests\Redirects;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
 use Statamic\SeoPro\Facades;
 use Statamic\SeoPro\Redirects\RecordError;
 use Statamic\SeoPro\Redirects\RecordRedirectHit;
@@ -345,6 +348,23 @@ class HandleRedirectsTest extends TestCase
         ];
     }
 
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/709
+     */
+    #[Test]
+    public function it_reports_errors_thrown_while_recording_an_error_without_breaking_the_response()
+    {
+        Exceptions::fake();
+
+        config(['statamic.seo-pro.redirects.errors.enabled' => true]);
+
+        Facades\Error::shouldReceive('findByUrl')->andThrow(new RuntimeException('Recording failed'));
+
+        $this->get('/nonexistent-url')->assertNotFound();
+
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Recording failed');
+    }
+
     #[Test]
     public function it_does_not_dispatch_a_record_error_job_when_errors_are_disabled()
     {
@@ -530,6 +550,41 @@ class HandleRedirectsTest extends TestCase
         $this
             ->get('/old-post')
             ->assertRedirect($entry->absoluteUrl())
+            ->assertStatus(301);
+    }
+
+    #[Test]
+    public function it_redirects_to_an_entry_on_another_site()
+    {
+        config(['statamic.system.multisite' => true, 'statamic.editions.pro' => true]);
+
+        Site::setSites([
+            'en' => ['name' => 'English', 'url' => 'http://example.com/', 'locale' => 'en_US'],
+            'fr' => ['name' => 'French', 'url' => 'http://example.fr/', 'locale' => 'fr_FR'],
+        ]);
+
+        $collection = tap(Collection::make('posts')->sites(['en', 'fr'])->routes('/posts/{slug}'))->save();
+
+        tap(Entry::make()
+            ->id('post-fr')
+            ->locale('fr')
+            ->collection($collection)
+            ->slug('bonjour')
+            ->data(['title' => 'Bonjour'])
+        )->save();
+
+        Facades\Redirect::make()
+            ->id('abc')
+            ->site('en')
+            ->source('/old-post')
+            ->destination('entry::post-fr')
+            ->responseCode(301)
+            ->enabled(true)
+            ->save();
+
+        $this
+            ->get('http://example.com/old-post')
+            ->assertRedirect('http://example.fr/posts/bonjour')
             ->assertStatus(301);
     }
 }
