@@ -12,8 +12,6 @@ interface ReportRepository
 
     public function latest(): ?Report;
 
-    public function nextId(): int;
-
     public function save(Report $report): void;
 
     public function delete(Report $report): void;

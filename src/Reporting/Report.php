@@ -10,9 +10,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Term;
+use Statamic\SeoPro\Facades\Report as ReportFacade;
+use Statamic\Support\Traits\FluentlyGetsAndSets;
 
 class Report implements Arrayable, Jsonable
 {
+    use FluentlyGetsAndSets;
+
     const GENERATING_CACHE_KEY_SUFFIX = 'generating';
     const CONTENT_CACHE_KEY_SUFFIX = 'content';
     const PAGES_CACHE_KEY_SUFFIX = 'pages';
@@ -39,28 +43,21 @@ class Report implements Arrayable, Jsonable
 
     public static function create($id = null)
     {
-        $report = new static;
-
-        return $report
-            ->clearCaches()
-            ->setId($id ?: static::nextId());
+        return (new static)->id($id);
     }
 
+    /** @deprecated Use id() instead. */
     public function setId($id)
     {
-        $this->id = $id;
-
-        return $this;
+        return $this->id($id);
     }
 
-    public static function nextId()
+    public function id($id = null)
     {
-        return app(ReportRepository::class)->nextId();
-    }
-
-    public function id()
-    {
-        return (int) $this->id;
+        return $this
+            ->fluentlyGetOrSet('id')
+            ->setter(fn ($id) => $id ? (int) $id : null)
+            ->args(func_get_args());
     }
 
     public function date()
@@ -70,6 +67,10 @@ class Report implements Arrayable, Jsonable
 
     public function queueGenerate()
     {
+        if (! $this->id()) {
+            $this->save();
+        }
+
         if ($this->isGenerating()) {
             return $this;
         }
@@ -95,6 +96,8 @@ class Report implements Arrayable, Jsonable
 
     public function generate()
     {
+        $this->save();
+
         // The last chunk will trigger a `finalize()` call on our report,
         // which is important when chunks are being run asyncronously.
         $this
@@ -106,12 +109,12 @@ class Report implements Arrayable, Jsonable
 
     protected function hasRemainingChunks()
     {
-        return $this->repository()->hasChunks($this);
+        return ReportFacade::hasChunks($this);
     }
 
     protected function chunks()
     {
-        $chunks = $this
+        return $this
             ->allContent()
             ->chunk(config('statamic.seo-pro.reports.queue_chunk_size', 1000))
             ->map(function ($chunk, $id) {
@@ -123,16 +126,11 @@ class Report implements Arrayable, Jsonable
                     ])
                     ->save();
             });
-
-        // Save to update report status now that we have chunks in storage
-        $this->save();
-
-        return $chunks;
     }
 
     public function finalize()
     {
-        $this->repository()->deleteChunks($this);
+        ReportFacade::deleteChunks($this);
 
         $this
             ->withPages()
@@ -279,7 +277,7 @@ class Report implements Arrayable, Jsonable
             return $this;
         }
 
-        $this->pages = $this->repository()->pages($this)
+        $this->pages = ReportFacade::pages($this)
             ->sortBy
             ->url()
             ->values();
@@ -315,12 +313,12 @@ class Report implements Arrayable, Jsonable
 
     public static function all()
     {
-        return app(ReportRepository::class)->all();
+        return ReportFacade::all();
     }
 
     public static function latest()
     {
-        return app(ReportRepository::class)->latest();
+        return ReportFacade::latest();
     }
 
     public static function latestGenerated()
@@ -330,7 +328,7 @@ class Report implements Arrayable, Jsonable
 
     public static function find($id)
     {
-        return app(ReportRepository::class)->find($id);
+        return ReportFacade::find($id);
     }
 
     public function fresh()
@@ -342,9 +340,9 @@ class Report implements Arrayable, Jsonable
     {
         $this->date ??= now()->timestamp;
 
-        $this->raw = $this->raw();
+        $this->raw = $this->fileData();
 
-        $this->repository()->save($this);
+        ReportFacade::save($this);
 
         static::deleteOldReports();
 
@@ -353,12 +351,12 @@ class Report implements Arrayable, Jsonable
 
     public function delete()
     {
-        $this->repository()->delete($this);
+        ReportFacade::delete($this);
 
         return $this->clearCaches();
     }
 
-    public function raw()
+    public function fileData()
     {
         return [
             'date' => $this->date ?? now()->timestamp,
@@ -459,11 +457,6 @@ class Report implements Arrayable, Jsonable
         $this->score = round($score);
 
         return $this;
-    }
-
-    protected function repository()
-    {
-        return app(ReportRepository::class);
     }
 
     protected function allContent()

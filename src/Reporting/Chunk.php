@@ -5,6 +5,7 @@ namespace Statamic\SeoPro\Reporting;
 use Illuminate\Support\Facades\Cache;
 use Statamic\Facades\Data;
 use Statamic\SeoPro\Cascade;
+use Statamic\SeoPro\Facades\Report as ReportFacade;
 use Statamic\SeoPro\GetsSectionDefaults;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 
@@ -40,9 +41,16 @@ class Chunk
 
     public function save()
     {
-        $this->repository()->saveChunk($this);
+        ReportFacade::saveChunk($this);
 
         return $this;
+    }
+
+    public function fileData()
+    {
+        return [
+            'ids' => $this->contentIds(),
+        ];
     }
 
     public function queueGenerate()
@@ -62,7 +70,7 @@ class Chunk
             $this->createPage($content[$id] ?? Data::find($id))?->save();
         }
 
-        $this->repository()->deleteChunk($this);
+        ReportFacade::deleteChunk($this);
 
         if ($this->wasLastChunk()) {
             $this->report->finalize();
@@ -71,12 +79,7 @@ class Chunk
 
     protected function wasLastChunk()
     {
-        return ! $this->repository()->hasChunks($this->report);
-    }
-
-    protected function repository()
-    {
-        return app(ReportRepository::class);
+        return ! ReportFacade::hasChunks($this->report);
     }
 
     protected function createPage($content)

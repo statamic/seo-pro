@@ -35,23 +35,18 @@ class ReportRepository implements RepositoryContract
         return $model ? static::fromModel($model) : null;
     }
 
-    public function nextId(): int
-    {
-        return (int) ReportModel::max('id') + 1;
-    }
-
     public function save(Report $report): void
     {
-        $raw = $report->raw();
+        $model = $report->id()
+            ? ReportModel::query()
+                ->firstOrNew(['id' => $report->id()])
+            : new ReportModel;
 
-        ReportModel::updateOrCreate(['id' => $report->id()], [
-            'date' => $raw['date'],
-            'status' => $raw['status'],
-            'score' => $raw['score'],
-            'pages_crawled' => $raw['pages_crawled'],
-            'pages_actionable' => $raw['pages_actionable'],
-            'results' => $raw['results'],
-        ]);
+        $model
+            ->fill($report->fileData())
+            ->save();
+
+        $report->id($model->id);
     }
 
     public function delete(Report $report): void
@@ -68,12 +63,11 @@ class ReportRepository implements RepositoryContract
         return ReportPageModel::query()
             ->where('report_id', $report->id())
             ->get()
-            ->map(fn ($model) => (new Page($model->page_id, $model->data, $report))->setResults($model->results));
+            ->map(fn ($model) => (new Page($model->page_id, $model->data, $report))->results($model->results));
     }
 
     public function savePage(Page $page): void
     {
-        // One query per page: a report saves every page twice (the chunk, then finalize()).
         ReportPageModel::upsert([[
             'report_id' => $page->report()->id(),
             'page_id' => $page->id(),

@@ -5,11 +5,15 @@ namespace Statamic\SeoPro\Reporting;
 use Illuminate\Contracts\Support\Arrayable;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Term;
+use Statamic\SeoPro\Facades\Report as ReportFacade;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
+use Statamic\Support\Traits\FluentlyGetsAndSets;
 
 class Page implements Arrayable
 {
+    use FluentlyGetsAndSets;
+
     protected $id;
     protected $data;
     protected $report;
@@ -22,11 +26,10 @@ class Page implements Arrayable
         $this->report = $report;
     }
 
+    /** @deprecated Use results() instead. */
     public function setResults($results)
     {
-        $this->results = $results;
-
-        return $this;
+        return $this->results($results);
     }
 
     public function report()
@@ -34,9 +37,11 @@ class Page implements Arrayable
         return $this->report;
     }
 
-    public function results()
+    public function results($results = null)
     {
-        return $this->results;
+        return $this
+            ->fluentlyGetOrSet('results')
+            ->args(func_get_args());
     }
 
     public function data()
@@ -150,12 +155,16 @@ class Page implements Arrayable
 
     public function save()
     {
-        $this->repository()->savePage($this);
+        ReportFacade::savePage($this);
     }
 
-    protected function repository()
+    public function fileData()
     {
-        return app(ReportRepository::class);
+        return [
+            'id' => $this->id(),
+            'data' => $this->data(),
+            'results' => $this->results(),
+        ];
     }
 
     public function model()

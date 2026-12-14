@@ -105,13 +105,18 @@ class ReportRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function it_computes_the_next_id()
+    public function it_uses_the_database_generated_id_on_first_save()
     {
-        $this->assertSame(1, $this->repo->nextId());
+        $report = $this->pendingReport();
 
-        $this->createReportModel();
+        $this->assertNull($report->id());
 
-        $this->assertSame(2, $this->repo->nextId());
+        $this->createReportModel()->delete();
+        $this->repo->save($report);
+        $this->repo->save($report);
+
+        $this->assertSame(2, $report->id());
+        $this->assertDatabaseCount('seo_pro_reports', 1);
     }
 
     #[Test]
@@ -143,7 +148,7 @@ class ReportRepositoryTest extends TestCase
         $page = new Page('entry-1', ['canonical_url' => 'http://x/a', 'site' => 'default'], $report);
 
         $this->repo->savePage($page);
-        $this->repo->savePage($page->setResults(['SiteName' => true]));
+        $this->repo->savePage($page->results(['SiteName' => true]));
 
         $this->assertDatabaseCount('seo_pro_report_pages', 1);
         $this->assertDatabaseHas('seo_pro_report_pages', ['report_id' => 1, 'page_id' => 'entry-1']);
@@ -153,7 +158,7 @@ class ReportRepositoryTest extends TestCase
     public function it_saves_a_page_in_one_query()
     {
         $report = $this->savedReport();
-        $page = (new Page('entry-1', ['canonical_url' => 'http://x/a'], $report))->setResults(['SiteName' => true]);
+        $page = (new Page('entry-1', ['canonical_url' => 'http://x/a'], $report))->results(['SiteName' => true]);
 
         DB::enableQueryLog();
         $this->repo->savePage($page);

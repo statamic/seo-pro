@@ -79,6 +79,16 @@ class ReportRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function deleting_an_unsaved_report_leaves_existing_reports_alone()
+    {
+        $this->savedReport();
+
+        $this->repo->delete(Report::create());
+
+        $this->assertFileExists($this->reportsPath('1/report.yaml'));
+    }
+
+    #[Test]
     public function it_lists_reports_newest_first()
     {
         $this->repo->save($this->pendingReport());
@@ -91,6 +101,7 @@ class ReportRepositoryTest extends TestCase
     public function it_finds_the_latest_report()
     {
         $this->assertNull($this->repo->latest());
+        $this->assertDirectoryDoesNotExist($this->reportsPath());
 
         $this->repo->save($this->pendingReport());
         $this->repo->save($this->pendingReport());
@@ -99,13 +110,19 @@ class ReportRepositoryTest extends TestCase
     }
 
     #[Test]
-    public function it_computes_the_next_id()
+    public function it_assigns_ids_in_save_order()
     {
-        $this->assertSame(1, $this->repo->nextId());
+        $first = $this->pendingReport();
+        $second = $this->pendingReport();
 
-        $this->repo->save($this->pendingReport());
+        $this->assertNull($first->id());
 
-        $this->assertSame(2, $this->repo->nextId());
+        $this->repo->save($second);
+        $this->repo->save($first);
+        $this->repo->save($second);
+
+        $this->assertSame(1, $second->id());
+        $this->assertSame(2, $first->id());
     }
 
     #[Test]
@@ -157,7 +174,7 @@ class ReportRepositoryTest extends TestCase
     {
         $report = $this->savedReport();
 
-        $this->repo->savePage((new Page('entry-1', ['canonical_url' => 'http://x/a', 'site' => 'default'], $report))->setResults(['SiteName' => true]));
+        $this->repo->savePage((new Page('entry-1', ['canonical_url' => 'http://x/a', 'site' => 'default'], $report))->results(['SiteName' => true]));
 
         $this->assertCount(1, $this->files->allFiles($this->reportsPath('1/pages')));
     }
@@ -166,7 +183,7 @@ class ReportRepositoryTest extends TestCase
     public function it_loads_pages_for_a_report()
     {
         $report = $this->savedReport();
-        $this->repo->savePage((new Page('entry-1', ['canonical_url' => 'http://x/a', 'site' => 'default'], $report))->setResults(['SiteName' => true]));
+        $this->repo->savePage((new Page('entry-1', ['canonical_url' => 'http://x/a', 'site' => 'default'], $report))->results(['SiteName' => true]));
 
         $pages = $this->repo->pages($report);
 

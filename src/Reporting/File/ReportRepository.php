@@ -15,13 +15,22 @@ class ReportRepository implements RepositoryContract
 {
     public function all(): Collection
     {
-        return Folder::getFolders($this->prepareDirectory())
-            ->map(fn ($path) => (int) pathinfo($path)['filename'])
+        return $this->reportIds()
             ->map(fn ($id) => $this->find($id))
             ->filter()
             ->sortByDesc
             ->id()
             ->values();
+    }
+
+    private function reportIds(): Collection
+    {
+        if (! File::exists($directory = $this->directory())) {
+            return collect();
+        }
+
+        return Folder::getFolders($directory)
+            ->map(fn ($path) => (int) pathinfo($path)['filename']);
     }
 
     public function find($id): ?Report
@@ -38,60 +47,53 @@ class ReportRepository implements RepositoryContract
         return $this->all()->first();
     }
 
-    public function nextId(): int
-    {
-        return (int) Folder::getFolders($this->prepareDirectory())
-            ->map(fn ($path) => (int) pathinfo($path)['filename'])
-            ->max() + 1;
-    }
-
     public function save(Report $report): void
     {
-        File::put($this->reportPath($report->id()), YAML::dump($report->raw()));
+        if (! $report->id()) {
+            $report->id($this->reportIds()->max() + 1);
+        }
+
+        File::put($this->reportPath($report->id()), YAML::dump($report->fileData()));
     }
 
     public function delete(Report $report): void
     {
-        File::delete($this->reportFolder($report->id()));
+        if ($report->id()) {
+            File::delete($this->reportDirectory($report->id()));
+        }
     }
 
     public function pages(Report $report): Collection
     {
-        return Folder::getFilesRecursively($this->reportFolder($report->id()).'/pages')
+        return Folder::getFilesRecursively($this->reportDirectory($report->id()).'/pages')
             ->map(fn ($file) => YAML::parse(File::get($file)))
-            ->map(fn ($yaml) => (new Page($yaml['id'], $yaml['data'], $report))->setResults($yaml['results']));
+            ->map(fn ($yaml) => (new Page($yaml['id'], $yaml['data'], $report))->results($yaml['results']));
     }
 
     public function savePage(Page $page): void
     {
-        File::put($this->pagePath($page), YAML::dump([
-            'id' => $page->id(),
-            'data' => $page->data(),
-            'results' => $page->results(),
-        ]));
+        File::put($this->pagePath($page), YAML::dump($page->fileData()));
     }
 
     public function saveChunk(Chunk $chunk): void
     {
-        File::put($this->chunkFolder($chunk).'/chunk.yaml', YAML::dump([
-            'ids' => $chunk->contentIds(),
-        ]));
+        File::put($this->chunkDirectory($chunk).'/chunk.yaml', YAML::dump($chunk->fileData()));
     }
 
     public function deleteChunk(Chunk $chunk): void
     {
-        File::delete($this->chunkFolder($chunk));
+        File::delete($this->chunkDirectory($chunk));
     }
 
     public function hasChunks(Report $report): bool
     {
-        return File::exists($dir = $this->chunksFolder($report->id()))
+        return File::exists($dir = $this->chunksDirectory($report->id()))
             && Folder::getFolders($dir)->isNotEmpty();
     }
 
     public function deleteChunks(Report $report): void
     {
-        File::delete($this->chunksFolder($report->id()));
+        File::delete($this->chunksDirectory($report->id()));
     }
 
     public static function bindings(): array
@@ -104,33 +106,24 @@ class ReportRepository implements RepositoryContract
         return config('statamic.seo-pro.reports.directory', storage_path('statamic/seopro/reports'));
     }
 
-    private function prepareDirectory(): string
-    {
-        if (! File::exists($directory = $this->directory())) {
-            File::makeDirectory($directory, 0755, true);
-        }
-
-        return $directory;
-    }
-
-    private function reportFolder($id): string
+    private function reportDirectory($id): string
     {
         return $this->directory().'/'.$id;
     }
 
     private function reportPath($id): string
     {
-        return $this->reportFolder($id).'/report.yaml';
+        return $this->reportDirectory($id).'/report.yaml';
     }
 
-    private function chunksFolder($id): string
+    private function chunksDirectory($id): string
     {
-        return $this->reportFolder($id).'/chunks';
+        return $this->reportDirectory($id).'/chunks';
     }
 
-    private function chunkFolder(Chunk $chunk): string
+    private function chunkDirectory(Chunk $chunk): string
     {
-        return $this->chunksFolder($chunk->report()->id()).'/'.$chunk->id();
+        return $this->chunksDirectory($chunk->report()->id()).'/'.$chunk->id();
     }
 
     private function pagePath(Page $page): string
@@ -138,7 +131,7 @@ class ReportRepository implements RepositoryContract
         $key = md5($page->id());
         $parts = array_slice(str_split($key, 2), 0, 2);
 
-        return $this->reportFolder($page->report()->id()).vsprintf('/pages/%s/%s.yaml', [
+        return $this->reportDirectory($page->report()->id()).vsprintf('/pages/%s/%s.yaml', [
             implode('/', $parts), $key,
         ]);
     }
