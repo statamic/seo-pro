@@ -51,7 +51,7 @@ class ImportRedirectsController extends CpController
             $enabled = trim($row['enabled'] ?? '');
             $destination = trim($row['destination'] ?? '');
 
-            if (empty($source)) {
+            if (empty($source) || Str::length($source) > 255 || Str::length($destination) > 255) {
                 return;
             }
 
