@@ -86,6 +86,14 @@ class ReportRepository implements RepositoryContract
         ]);
     }
 
+    public function hasChunk(Chunk $chunk): bool
+    {
+        return ReportChunkModel::query()
+            ->where('report_id', $chunk->report()->id())
+            ->where('chunk_id', $chunk->id())
+            ->exists();
+    }
+
     public function deleteChunk(Chunk $chunk): void
     {
         ReportChunkModel::query()

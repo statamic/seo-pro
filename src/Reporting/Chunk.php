@@ -64,17 +64,22 @@ class Chunk
 
     protected function generate($ids)
     {
-        $content = Cache::get($this->report->cacheKey(Report::CONTENT_CACHE_KEY_SUFFIX));
+        if (ReportFacade::hasChunk($this)) {
+            $content = Cache::get($this->report->cacheKey(Report::CONTENT_CACHE_KEY_SUFFIX));
 
-        foreach ($ids as $id) {
-            $this->createPage($content[$id] ?? Data::find($id))?->save();
+            foreach ($ids as $id) {
+                $this->createPage($content[$id] ?? Data::find($id))?->save();
+            }
         }
 
-        ReportFacade::deleteChunk($this);
+        Cache::lock($this->report->cacheKey('chunks'), 300)
+            ->block(5, function () {
+                ReportFacade::deleteChunk($this);
 
-        if ($this->wasLastChunk()) {
-            $this->report->finalize();
-        }
+                if ($this->wasLastChunk() && $this->report->fresh()?->isGenerated() === false) {
+                    $this->report->finalize();
+                }
+            });
     }
 
     protected function wasLastChunk()

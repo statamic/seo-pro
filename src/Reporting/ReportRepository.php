@@ -22,6 +22,8 @@ interface ReportRepository
 
     public function saveChunk(Chunk $chunk): void;
 
+    public function hasChunk(Chunk $chunk): bool;
+
     public function deleteChunk(Chunk $chunk): void;
 
     public function hasChunks(Report $report): bool;

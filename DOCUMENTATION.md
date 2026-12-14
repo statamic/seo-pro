@@ -177,6 +177,8 @@ Imported reports receive new IDs. If the import fails, you can safely retry it. 
 
 Depending on the size of your site, generating a report may take a while. To prevent request timeouts, you may enable queues, and the reports will be truly queued in the background.
 
+If you run workers on multiple servers, configure them to use the same cache store so they can coordinate report generation using [atomic locks](https://laravel.com/docs/cache#atomic-locks).
+
 > A popular choice is to use a [Redis](https://laravel.com/docs/redis) store and [queue driver](https://laravel.com/docs/queues#driver-prerequisites), along with [Laravel Horizon](https://laravel.com/docs/horizon) for managing your Redis queues.
 
 ### Widget

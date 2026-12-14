@@ -80,6 +80,11 @@ class ReportRepository implements RepositoryContract
         File::put($this->chunkDirectory($chunk).'/chunk.yaml', YAML::dump($chunk->fileData()));
     }
 
+    public function hasChunk(Chunk $chunk): bool
+    {
+        return File::exists($this->chunkDirectory($chunk).'/chunk.yaml');
+    }
+
     public function deleteChunk(Chunk $chunk): void
     {
         File::delete($this->chunkDirectory($chunk));

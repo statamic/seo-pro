@@ -40,6 +40,10 @@ class GenerateReportCommand extends Command
             return;
         }
 
+        if ($report->isGenerated()) {
+            return;
+        }
+
         $this->line('Generating...');
 
         $report->generate();

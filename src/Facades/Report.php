@@ -16,6 +16,7 @@ use Statamic\SeoPro\Reporting\ReportRepository;
  * @method static \Illuminate\Support\Collection pages(\Statamic\SeoPro\Reporting\Report $report)
  * @method static void savePage(Page $page)
  * @method static void saveChunk(Chunk $chunk)
+ * @method static bool hasChunk(Chunk $chunk)
  * @method static void deleteChunk(Chunk $chunk)
  * @method static bool hasChunks(\Statamic\SeoPro\Reporting\Report $report)
  * @method static void deleteChunks(\Statamic\SeoPro\Reporting\Report $report)
