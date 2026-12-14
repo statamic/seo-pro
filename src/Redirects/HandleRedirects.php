@@ -9,6 +9,7 @@ use Statamic\SeoPro\Facades\Redirect as RedirectFacade;
 use Statamic\Sites\Site as SiteInstance;
 use Statamic\Statamic;
 use Statamic\Support\Str;
+use Throwable;
 
 class HandleRedirects
 {
@@ -93,8 +94,12 @@ class HandleRedirects
             return;
         }
 
-        RecordError::dispatch($path, $siteHandle)
-            ->afterResponse($this->usingDeferredQueueDriver());
+        try {
+            RecordError::dispatch($path, $siteHandle)
+                ->afterResponse($this->usingDeferredQueueDriver());
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     private function usingDeferredQueueDriver(): bool
