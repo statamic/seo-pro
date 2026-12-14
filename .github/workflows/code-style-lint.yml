@@ -6,7 +6,8 @@ on: # zizmor: ignore[concurrency-limits]
 permissions: {}
 
 jobs:
-  lint-code-styling: # zizmor: ignore[anonymous-definition]
+  pint:
+    name: Pint
     runs-on: ubuntu-latest
 
     steps:
@@ -24,3 +25,24 @@ jobs:
 
       - name: Check PHP code style issues
         run: pint --test -v
+
+  prettier:
+    name: Prettier
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Check code style issues
+        run: npx --yes "prettier@$(node -p 'require("./package.json").devDependencies.prettier')" --check .
