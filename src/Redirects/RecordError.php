@@ -19,16 +19,9 @@ class RecordError implements ShouldQueue
     public function handle(): void
     {
         Cache::lock("error:{$this->site}:{$this->url}", 10)->block(5, function () {
-            $error = Error::query()
-                ->where('url', $this->url)
-                ->where('site', $this->site)
-                ->first();
-
-            if (! $error) {
-                $error = Error::make()
-                    ->url($this->url)
-                    ->site($this->site);
-            }
+            $error = Error::findByUrl($this->url, $this->site) ?? Error::make()
+                ->url($this->url)
+                ->site($this->site);
 
             $error
                 ->hits($error->hits() + 1)

@@ -38,6 +38,14 @@ class ErrorRepository implements RepositoryContract
         return $this->query()->where('id', $id)->first();
     }
 
+    public function findByUrl(string $url, string $site): ?Error
+    {
+        return $this->query()
+            ->where('url', $url)
+            ->where('site', $site)
+            ->first();
+    }
+
     public function make(): Error
     {
         return app(Error::class);
