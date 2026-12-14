@@ -70,11 +70,11 @@ const close = () => {
 		<Description class="mb-6">
 			<p>{{ __('seo-pro::messages.import_redirects_instructions') }}</p>
 			<ul class="list-disc list-inside mt-2">
-				<li>{{ __('seo-pro::messages.source') }} ({{ __('required') }})</li>
-				<li>{{ __('seo-pro::messages.destination') }} ({{ __('required') }})</li>
-				<li>{{ __('seo-pro::messages.response_code') }}</li>
-				<li>{{ __('seo-pro::messages.enabled') }}</li>
-				<li>{{ __('seo-pro::messages.description') }}</li>
+				<li><code>source</code> ({{ __('required') }})</li>
+				<li><code>destination</code> ({{ __('required') }})</li>
+				<li><code>response_code</code></li>
+				<li><code>enabled</code></li>
+				<li><code>description</code></li>
 			</ul>
 			<p class="mt-2">{{ __('seo-pro::messages.import_redirects_instructions_2') }}</p>
 		</Description>
