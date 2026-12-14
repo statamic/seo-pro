@@ -63,4 +63,32 @@ class GenerateReportTest extends TestCase
         $this->assertSame('fail', $report->pages()->first()->status());
         $this->assertFileDoesNotExist(storage_path('statamic/seopro/reports'));
     }
+
+    #[Test]
+    public function it_preserves_the_date_when_generating_an_existing_report()
+    {
+        $this->generateEntries(1);
+        $report = Report::create()->save();
+
+        $this->travel(10)->minutes();
+
+        $this->artisan('statamic:seo-pro:generate-report', ['--report' => $report->id()])
+            ->assertSuccessful();
+
+        $generated = $report->fresh();
+        $this->assertTrue($generated->isGenerated());
+        $this->assertSame($report->date()->timestamp, $generated->date()->timestamp);
+    }
+
+    #[Test]
+    public function it_does_not_recreate_a_deleted_report()
+    {
+        $report = Report::create()->save();
+        $report->delete();
+
+        $this->artisan('statamic:seo-pro:generate-report', ['--report' => $report->id()])
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('seo_pro_reports', 0);
+    }
 }
