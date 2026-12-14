@@ -327,6 +327,8 @@ class ServiceProvider extends AddonServiceProvider
 
     protected function bootCreatingEntryHook()
     {
+        // The create entry form is pre-filled with the collection's injected values, which includes the
+        // section defaults. Without this, they'd be saved onto new entries instead of being inherited.
         EntriesController::hook('creating-entry', function ($payload, $next) {
             if (! request()->has('values.seo')) {
                 $payload->values = Arr::except($payload->values, 'seo');
