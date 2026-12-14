@@ -4,11 +4,11 @@ namespace Statamic\SeoPro\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Statamic\Console\RunsInPlease;
 use Statamic\SeoPro\Reporting\Eloquent\ReportRepository as EloquentReportRepository;
 use Statamic\SeoPro\Reporting\File\ReportRepository as FileReportRepository;
-use Statamic\SeoPro\Reporting\Report;
 use Statamic\Support\Str;
 
 use function Laravel\Prompts\confirm;
@@ -67,6 +67,8 @@ class PublishReportMigrations extends Command
 
     private function importReports(): self
     {
+        $this->components->warn('Importing the same reports again will create duplicates.');
+
         if (! confirm('Would you like to import existing reports?')) {
             return $this;
         }
@@ -86,12 +88,16 @@ class PublishReportMigrations extends Command
 
         $progress->start();
 
-        $reports->each(function (Report $report) use ($files, $database, $progress) {
-            $database->save($report);
+        DB::transaction(function () use ($reports, $files, $database, $progress) {
+            foreach ($reports->reverse() as $report) {
+                $pages = $files->pages($report);
 
-            $files->pages($report)->each(fn ($page) => $database->savePage($page));
+                $database->save($report->id(null));
+                $report->clearCaches();
+                $pages->each(fn ($page) => $database->savePage($page));
 
-            $progress->advance();
+                $progress->advance();
+            }
         });
 
         $progress->finish();
