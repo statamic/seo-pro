@@ -41,6 +41,7 @@ class ErrorRepositoryTest extends TestCase
         ErrorModel::create([
             'site' => 'default',
             'url' => '/missing-page',
+            'url_hash' => md5('/missing-page'),
             'hits' => 5,
             'last_hit_at' => '2026-04-21 12:00:00',
             'data' => [],
@@ -67,8 +68,28 @@ class ErrorRepositoryTest extends TestCase
         $this->assertNotNull($error->id());
         $this->assertDatabaseHas('seo_pro_errors', [
             'url' => '/missing-page',
+            'url_hash' => md5('/missing-page'),
             'hits' => 3,
         ]);
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/709
+     */
+    #[Test]
+    public function can_save_error_with_a_long_url()
+    {
+        $url = '/'.str_repeat('a', 2000);
+
+        Facades\Error::make()
+            ->url($url)
+            ->hits(1)
+            ->lastHitAt('2026-04-21 12:00:00')
+            ->save();
+
+        $error = Facades\Error::findByUrl($url, 'default');
+
+        $this->assertEquals($url, $error->url());
     }
 
     #[Test]

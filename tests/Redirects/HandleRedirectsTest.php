@@ -4,9 +4,11 @@ namespace Tests\Redirects;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
@@ -344,6 +346,23 @@ class HandleRedirectsTest extends TestCase
             'deferred' => ['deferred'],
             'background' => ['background'],
         ];
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/709
+     */
+    #[Test]
+    public function it_reports_errors_thrown_while_recording_an_error_without_breaking_the_response()
+    {
+        Exceptions::fake();
+
+        config(['statamic.seo-pro.redirects.errors.enabled' => true]);
+
+        Facades\Error::shouldReceive('findByUrl')->andThrow(new RuntimeException('Recording failed'));
+
+        $this->get('/nonexistent-url')->assertNotFound();
+
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Recording failed');
     }
 
     #[Test]

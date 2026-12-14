@@ -17,6 +17,15 @@ class ErrorRepository extends StacheRepository implements RepositoryContract
         ]);
     }
 
+    public function findByUrl(string $url, string $site): ?Error
+    {
+        return $this->query()
+            ->where('url_hash', md5($url))
+            ->where('url', $url)
+            ->where('site', $site)
+            ->first();
+    }
+
     public function save(Error $error): void
     {
         if (! $error->site()) {
@@ -55,6 +64,7 @@ class ErrorRepository extends StacheRepository implements RepositoryContract
 
         $model->site = $error->site();
         $model->url = $error->url();
+        $model->url_hash = md5($error->url());
         $model->hits = $error->hits();
         $model->last_hit_at = $error->lastHitAt();
         $model->data = $error->data();
