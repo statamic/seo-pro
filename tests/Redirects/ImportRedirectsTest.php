@@ -60,6 +60,22 @@ class ImportRedirectsTest extends TestCase
         $this->assertEquals('Legacy page', $redirect->get('description'));
     }
 
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/710
+     */
+    #[Test]
+    public function import_enables_new_redirects_when_enabled_cell_is_empty()
+    {
+        $this->uploadCsv("source,destination,enabled\n/old,/new,");
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->postJson(cp_route('seo-pro.redirects.import'), ['file' => ['import.csv']])
+            ->assertOk();
+
+        $this->assertTrue(Facades\Redirect::query()->where('source', '/old')->first()->enabled());
+    }
+
     #[Test]
     public function import_updates_existing_redirects()
     {
@@ -110,6 +126,29 @@ class ImportRedirectsTest extends TestCase
         $this->assertEquals(302, $redirect->responseCode());
         $this->assertFalse($redirect->enabled());
         $this->assertEquals('Keep this note', $redirect->get('description'));
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/710
+     */
+    #[Test]
+    public function import_preserves_existing_enabled_state_when_enabled_cell_is_empty()
+    {
+        Facades\Redirect::make()
+            ->id('existing')
+            ->source('/old')
+            ->destination('/original')
+            ->enabled(true)
+            ->save();
+
+        $this->uploadCsv("source,destination,enabled\n/old,/updated,");
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->postJson(cp_route('seo-pro.redirects.import'), ['file' => ['import.csv']])
+            ->assertOk();
+
+        $this->assertTrue(Facades\Redirect::find('existing')->enabled());
     }
 
     #[Test]
@@ -175,6 +214,23 @@ class ImportRedirectsTest extends TestCase
             ->postJson(cp_route('seo-pro.redirects.import'), ['file' => ['import.csv']])
             ->assertUnprocessable()
             ->assertJson(['message' => 'The CSV must have at least two columns: source, destination.']);
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/710
+     */
+    #[Test]
+    public function import_translates_missing_headers_message()
+    {
+        app()->setLocale('de');
+
+        $this->uploadCsv("Quelle,Ziel\n/old,/new");
+
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->postJson(cp_route('seo-pro.redirects.import'), ['file' => ['import.csv']])
+            ->assertUnprocessable()
+            ->assertJson(['message' => 'Die CSV-Datei muss mindestens zwei Spalten enthalten: source, destination.']);
     }
 
     #[Test]
