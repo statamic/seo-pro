@@ -10,7 +10,7 @@ class PublishErrorsUrlHashMigration extends UpdateScript
 {
     public function shouldUpdate($newVersion, $oldVersion)
     {
-        return $this->isUpdatingTo('7.16.1');
+        return $this->isUpdatingTo('7.17.0');
     }
 
     public function update()
