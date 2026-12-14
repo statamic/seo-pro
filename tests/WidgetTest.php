@@ -111,7 +111,7 @@ class WidgetTest extends TestCase
 
         $this->assertSame(self::REPORT_URL, $report['url']);
         $this->assertSame((int) round(Report::find(1)->score()), $report['score']);
-        $this->assertSame('7 rules checked', $report['rulesChecked']);
+        $this->assertSame(7, $report['ruleCount']);
 
         $rule = $report['openRules']->firstWhere('handle', 'NoUnderscoresInUrl');
         $this->assertSame('fail', $rule['status']);
@@ -119,8 +119,7 @@ class WidgetTest extends TestCase
         $this->assertSame(self::REPORT_URL.'?rule=NoUnderscoresInUrl', $rule['url']);
 
         $this->assertNotContains('pass', $report['openRules']->pluck('status'));
-        $passed = 7 - $report['openRules']->count();
-        $this->assertSame($passed === 1 ? '1 rule passed' : "{$passed} rules passed", $report['passed']);
+        $this->assertSame(7 - $report['openRules']->count(), $report['passedCount']);
     }
 
     #[Test]
@@ -142,9 +141,10 @@ YAML);
     private function rules(array $rows, array $raw)
     {
         $report = Mockery::mock(Report::class);
+        $report->shouldReceive('id')->andReturn(1);
         $report->shouldReceive('results')->andReturn($raw);
 
-        return $this->invoke('rules', $report, $rows, self::REPORT_URL);
+        return $this->invoke('rules', $report, $rows);
     }
 
     private function row(string $handle, string $status, bool $filterable = true, string $description = ''): array
@@ -242,7 +242,7 @@ YAML);
         $report = $this->props()['report'];
 
         $this->assertSame(Carbon::parse('2026-09-30 10:00', 'UTC')->timestamp, $report['date']);
-        $this->assertFalse($report['stale']);
+        $this->assertFalse($report['isStale']);
         $this->assertSame(1, $report['changeCount']);
     }
 
@@ -260,7 +260,7 @@ YAML);
 
         $report = $this->props()['report'];
 
-        $this->assertTrue($report['stale']);
+        $this->assertTrue($report['isStale']);
         $this->assertNull($report['changeCount']);
     }
 
@@ -331,7 +331,7 @@ YAML);
     }
 
     #[Test]
-    public function it_counts_no_changes_without_last_update_tracking()
+    public function it_counts_no_changes_in_flat_files_without_last_update_tracking()
     {
         config(['statamic.system.track_last_update' => false]);
 

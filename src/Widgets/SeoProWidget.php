@@ -56,31 +56,27 @@ class SeoProWidget extends Widget
             return null;
         }
 
-        $url = cp_route('seo-pro.reports.show', $report->id());
-        $stale = $report->date()->addDays(self::STALE_AFTER_DAYS)->isPast();
-        $rules = $this->rules($report, $data['results'], $url);
+        $isStale = $report->date()->addDays(self::STALE_AFTER_DAYS)->isPast();
+        $rules = $this->rules($report, $data['results']);
         $openRules = $rules->reject(fn ($rule) => $rule['status'] === 'pass')->values();
-        $passedCount = $rules->count() - $openRules->count();
 
         return [
-            'url' => $url,
+            'url' => cp_route('seo-pro.reports.show', $report->id()),
             'score' => (int) round($data['score']),
             'date' => $report->date()->timestamp,
-            'stale' => $stale,
-            'changeCount' => $stale ? null : $this->changesSince($report),
-            'rulesChecked' => trans_choice('seo-pro::messages.widget.rules_checked', $rules->count(), ['count' => $rules->count()]),
+            'isStale' => $isStale,
+            'changeCount' => $isStale ? null : $this->changesSince($report),
+            'ruleCount' => $rules->count(),
+            'passedCount' => $rules->count() - $openRules->count(),
             'openRules' => $openRules,
-            'passed' => $passedCount
-                ? trans_choice('seo-pro::messages.widget.rules_passed', $passedCount, ['count' => $passedCount])
-                : null,
         ];
     }
 
-    private function rules(Report $report, array $results, string $reportUrl): Collection
+    private function rules(Report $report, array $results): Collection
     {
         $counts = $report->results() ?? [];
 
-        return collect($results)->map(function (array $rule) use ($counts, $reportUrl) {
+        return collect($results)->map(function (array $rule) use ($report, $counts) {
             $count = $counts[$rule['handle']] ?? null;
 
             $pageCount = match (true) {
@@ -98,15 +94,15 @@ class SeoProWidget extends Widget
                 'badge' => $rule['is_filterable'] && $pageCount !== null
                     ? trans_choice('seo-pro::messages.widget.pages', $pageCount, ['count' => $pageCount])
                     : __('seo-pro::messages.widget.site_wide'),
-                'url' => $this->ruleUrl($rule, $reportUrl),
+                'url' => $this->ruleUrl($report, $rule),
             ];
         });
     }
 
-    private function ruleUrl(array $rule, string $reportUrl): ?string
+    private function ruleUrl(Report $report, array $rule): ?string
     {
         if ($rule['is_filterable']) {
-            return $reportUrl.'?rule='.$rule['handle'];
+            return cp_route('seo-pro.reports.show', $report->id()).'?rule='.$rule['handle'];
         }
 
         if ($rule['handle'] !== 'SiteName' || ! User::current()?->can('edit seo site defaults')) {
@@ -120,22 +116,22 @@ class SeoProWidget extends Widget
 
     private function changesSince(Report $report): ?int
     {
-        if (! config('statamic.system.track_last_update')) {
+        $queries = collect([Entry::query()->whereNull('redirect'), Term::query()]);
+
+        $hasFlatFiles = $queries->contains(fn ($query) => $query instanceof StacheBuilder);
+
+        if ($hasFlatFiles && ! config('statamic.system.track_last_update')) {
             return null;
         }
 
-        return $this->countEditedSince(Entry::query()->whereNull('redirect'), $report)
-            + $this->countEditedSince(Term::query(), $report);
-    }
+        return $queries->sum(function (Builder $query) use ($report) {
+            $date = $query instanceof StacheBuilder
+                ? $report->date()->timestamp
+                : $report->date();
 
-    private function countEditedSince(Builder $query, Report $report): int
-    {
-        $date = $query instanceof StacheBuilder
-            ? $report->date()->timestamp
-            : $report->date();
-
-        return $query
-            ->where('updated_at', '>', $date)
-            ->count();
+            return $query
+                ->where('updated_at', '>', $date)
+                ->count();
+        });
     }
 }

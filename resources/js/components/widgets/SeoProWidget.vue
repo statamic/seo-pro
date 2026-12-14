@@ -37,7 +37,7 @@ const heading = computed(() => {
 });
 
 const freshness = computed(() => {
-    if (props.report.stale) {
+    if (props.report.isStale) {
         const ago = DateFormatter.format(generatedAt.value, { relative: 'year' });
 
         return `${__('seo-pro::messages.widget.age_stale', { ago })} ${__('seo-pro::messages.widget.stale_detail')}`;
@@ -110,9 +110,12 @@ const daysSince = (date) => {
                         />
                     </div>
 
-                    <div v-if="showRules && (report.openRules.length || report.passed)">
+                    <div v-if="showRules && (report.openRules.length || report.passedCount)">
                         <div class="flex items-center gap-1 mb-2">
-                            <Heading class="normal-nums ps-px" :text="report.rulesChecked" />
+                            <Heading
+                                class="normal-nums ps-px"
+                                :text="__n('seo-pro::messages.widget.rules_checked', report.ruleCount)"
+                            />
                             <HoverCard side="bottom" :offset="8">
                                 <template #trigger>
                                     <Button
@@ -174,7 +177,7 @@ const daysSince = (date) => {
                                     </TableCell>
                                 </TableRow>
 
-                                <TableRow v-if="report.passed" class="group/row">
+                                <TableRow v-if="report.passedCount" class="group/row">
                                     <TableCell
                                         class="py-2.5! group-first/row:rounded-t-xl group-last/row:rounded-b-xl group-hover/row:bg-gray-50 dark:group-hover/row:bg-gray-900!"
                                     >
@@ -191,7 +194,9 @@ const daysSince = (date) => {
                                             <span class="sr-only">{{ __('seo-pro::messages.rules.pass') }}:</span>
                                             <span
                                                 class="truncate antialiased text-gray-900 dark:text-gray-200!"
-                                                v-text="report.passed"
+                                                v-text="
+                                                    __n('seo-pro::messages.widget.rules_passed', report.passedCount)
+                                                "
                                             />
                                         </Link>
                                         <Link
@@ -216,7 +221,7 @@ const daysSince = (date) => {
                             :href="report.url"
                         />
                         <Button
-                            v-if="report.stale"
+                            v-if="report.isStale"
                             variant="ghost"
                             size="sm"
                             :text="__('seo-pro::messages.generate_report')"

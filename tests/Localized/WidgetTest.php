@@ -35,7 +35,7 @@ class WidgetTest extends LocalizedTestCase
 
         $rule = ['handle' => 'SiteName', 'is_filterable' => false];
 
-        return (new ReflectionMethod($widget, 'ruleUrl'))->invoke($widget, $rule, 'http://cool-runnings.com/cp/seo-pro/reports/1');
+        return (new ReflectionMethod($widget, 'ruleUrl'))->invoke($widget, Mockery::mock(Report::class), $rule);
     }
 
     private function setSiteNames(array $names): void
