@@ -155,7 +155,7 @@ Depending on the size of your site, generating a report may take a while. To pre
 
 ### Widget
 
-You may add a reports widget to your dashboard to get a quick insight into your site's SEO status. It shows when the latest report was generated, its score, and the rules that didn't pass. Each rule links to the report, filtered by that rule, except for the site name, which links to the site defaults (if you have permission to edit them).
+You may add a reports widget to your dashboard to get a quick insight into your site's SEO status. It shows when the latest report was generated, its score, and the rules that didn't pass. Each rule links to the report, filtered by that rule, except for the site name, which links to the site defaults.
 
 Add the following to your `widgets` array within `config/statamic/cp.php`:
 
@@ -175,9 +175,8 @@ The widget is only shown to users who are allowed to view reports. You may custo
     [
         'type' => 'seo_pro',
         'width' => 50,
-        'title' => 'SEO Check', // Defaults to "SEO Pro".
+        'title' => 'SEO Check', // Defaults to "SEO Reports".
         'show_rules' => false, // Defaults to true. Set to false to only show the date and the score.
-        'stale_after_days' => 60, // Defaults to 30. After this many days, the widget suggests generating a new report.
     ]
 ],
 ```

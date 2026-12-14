@@ -12,11 +12,13 @@ use Statamic\Facades\User;
 use Statamic\SeoPro\Reporting\Report;
 use Statamic\SeoPro\Widgets\SeoProWidget;
 
-class SeoProWidgetTest extends TestCase
+class WidgetTest extends TestCase
 {
     private const REPORT_URL = 'http://cool-runnings.com/cp/seo-pro/reports/1';
 
     private const NBSP = "\u{00A0}";
+
+    private const REPORT_AT = 1_700_000_000;
 
     protected function setUp(): void
     {
@@ -52,9 +54,9 @@ class SeoProWidgetTest extends TestCase
         return $this->widget($config)->component()->toArray()['props'];
     }
 
-    private function invoke(string $method, array $config, ...$args)
+    private function invoke(string $method, ...$args)
     {
-        $widget = $this->widget($config);
+        $widget = $this->widget();
 
         return (new ReflectionMethod($widget, $method))->invoke($widget, ...$args);
     }
@@ -63,8 +65,6 @@ class SeoProWidgetTest extends TestCase
     {
         return $this->actingAs(User::make()->makeSuper()->save());
     }
-
-    // Component
 
     #[Test]
     public function it_renders_nothing_without_permission_to_view_reports()
@@ -82,7 +82,7 @@ class SeoProWidgetTest extends TestCase
         $props = $this->props();
 
         $this->assertNull($props['report']);
-        $this->assertSame('SEO Pro', $props['title']);
+        $this->assertSame('SEO Reports', $props['title']);
         $this->assertTrue($props['showRules']);
     }
 
@@ -143,14 +143,12 @@ YAML);
         $this->assertNull($this->props()['report']);
     }
 
-    // Rules
-
     private function rules(array $rows, array $raw)
     {
         $report = Mockery::mock(Report::class);
         $report->shouldReceive('results')->andReturn($raw);
 
-        return $this->invoke('rules', [], $report, $rows, self::REPORT_URL);
+        return $this->invoke('rules', $report, $rows, self::REPORT_URL);
     }
 
     private function row(string $handle, string $status, bool $filterable = true, string $description = ''): array
@@ -201,7 +199,6 @@ YAML);
     #[Test]
     public function length_rules_count_failures_and_warnings_together()
     {
-        // Same number as the page list the report shows when filtered by the rule.
         $rule = $this->rules(
             [$this->row('IdealTitleLength', 'fail')],
             ['IdealTitleLength' => ['failures' => 1, 'warnings' => 5]],
@@ -233,9 +230,7 @@ YAML);
         $this->assertSame('A future rule.', $rule['label']);
     }
 
-    // Freshness (times in UTC, displayed in Europe/Zurich)
-
-    private function freshness(string $reportUtc, string $nowUtc, array $config = []): array
+    private function freshness(string $reportUtc, string $nowUtc): array
     {
         config(['statamic.system.track_last_update' => false]);
         Carbon::setTestNow(Carbon::parse($nowUtc, 'UTC'));
@@ -243,7 +238,7 @@ YAML);
         $report = Mockery::mock(Report::class);
         $report->shouldReceive('date')->andReturnUsing(fn () => Carbon::parse($reportUtc, 'UTC'));
 
-        return $this->invoke('freshness', $config, $report);
+        return $this->invoke('freshness', $report);
     }
 
     #[Test]
@@ -275,7 +270,6 @@ YAML);
     {
         $this->assertFalse($this->freshness('2026-08-31 10:00', '2026-09-30 10:00')['stale'], '30 days');
         $this->assertTrue($this->freshness('2026-08-30 10:00', '2026-09-30 10:00')['stale'], '31 days');
-        $this->assertTrue($this->freshness('2026-09-22 10:00', '2026-09-30 10:00', ['stale_after_days' => 7])['stale']);
     }
 
     #[Test]
@@ -307,13 +301,9 @@ YAML);
 
         $this->assertSame(
             'Generated today at 9:41 AM. Nothing has been edited since.',
-            $this->invoke('freshness', [], $report)['text'],
+            $this->invoke('freshness', $report)['text'],
         );
     }
-
-    // Changes since the report
-
-    private const REPORT_AT = 1_700_000_000;
 
     private function reportAt(): Report
     {
@@ -356,7 +346,7 @@ YAML);
         $this->term('old', self::REPORT_AT - 60);
         $this->term('new', self::REPORT_AT + 60);
 
-        $this->assertSame(2, SeoProWidget::changesSince($this->reportAt()));
+        $this->assertSame(2, $this->invoke('changesSince', $this->reportAt()));
     }
 
     #[Test]
@@ -367,19 +357,18 @@ YAML);
         $this->entry('page', self::REPORT_AT + 60);
         $this->entry('redirect', self::REPORT_AT + 60, ['redirect' => 'https://example.com']);
 
-        $this->assertSame(1, SeoProWidget::changesSince($this->reportAt()));
+        $this->assertSame(1, $this->invoke('changesSince', $this->reportAt()));
     }
 
     #[Test]
     public function it_skips_content_without_updated_at()
     {
-        // Saved in code only: Statamic writes updated_at in the CP, not on save().
         config(['statamic.system.track_last_update' => true]);
 
         $this->entry('by-code', null);
         $this->term('by-code', null);
 
-        $this->assertSame(0, SeoProWidget::changesSince($this->reportAt()));
+        $this->assertSame(0, $this->invoke('changesSince', $this->reportAt()));
     }
 
     #[Test]
@@ -389,6 +378,6 @@ YAML);
 
         $this->entry('page', self::REPORT_AT + 60);
 
-        $this->assertNull(SeoProWidget::changesSince($this->reportAt()));
+        $this->assertNull($this->invoke('changesSince', $this->reportAt()));
     }
 }

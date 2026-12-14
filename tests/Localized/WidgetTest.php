@@ -13,7 +13,7 @@ use Statamic\SeoPro\Reporting\Report;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\SeoPro\Widgets\SeoProWidget;
 
-class SeoProWidgetTest extends LocalizedTestCase
+class WidgetTest extends LocalizedTestCase
 {
     private const REPORT_AT = 1_700_000_000;
 
@@ -90,6 +90,6 @@ class SeoProWidgetTest extends LocalizedTestCase
         $report = Mockery::mock(Report::class);
         $report->shouldReceive('date')->andReturn(Carbon::createFromTimestamp(self::REPORT_AT));
 
-        $this->assertSame(3, SeoProWidget::changesSince($report));
+        $this->assertSame(3, (new ReflectionMethod(SeoProWidget::class, 'changesSince'))->invoke(new SeoProWidget, $report));
     }
 }
