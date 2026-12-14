@@ -54,6 +54,28 @@ class ReportRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function the_deprecated_report_methods_respect_the_configured_directory()
+    {
+        config(['statamic.seo-pro.reports.directory' => $this->elsewherePath()]);
+
+        $report = (new Report)->setId(Report::nextId());
+        $this->assertFalse($report->exists());
+
+        $this->savedReport();
+
+        $this->assertTrue($report->exists());
+        $this->assertSame($report, $report->load());
+        $this->assertSame(1700000000, $report->date()->timestamp);
+        $this->assertSame(2, Report::nextId());
+        $this->assertSame($this->elsewherePath('1'), $report->parentFolder());
+        $this->assertSame($this->elsewherePath('1/report.yaml'), $report->path());
+        $this->assertFileExists($report->path());
+        $this->assertSame($this->elsewherePath('1/chunks'), $report->chunksFolder());
+        $this->assertSame($report->chunksFolder(), Report::preparePath('1/chunks'));
+        $this->assertDirectoryExists($report->chunksFolder());
+    }
+
+    #[Test]
     public function it_returns_null_for_unknown_ids()
     {
         $this->assertNull($this->repo->find(99));

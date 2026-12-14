@@ -9,8 +9,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Statamic\Facades\Entry;
+use Statamic\Facades\File;
 use Statamic\Facades\Term;
 use Statamic\SeoPro\Facades\Report as ReportFacade;
+use Statamic\SeoPro\Reporting\File\ReportRepository as FileReportRepository;
 use Statamic\Support\Traits\FluentlyGetsAndSets;
 
 class Report implements Arrayable, Jsonable
@@ -44,6 +46,12 @@ class Report implements Arrayable, Jsonable
     public static function create($id = null)
     {
         return (new static)->id($id);
+    }
+
+    /** @deprecated Save the report and use id() instead. */
+    public static function nextId()
+    {
+        return (static::latest()?->id() ?? 0) + 1;
     }
 
     /** @deprecated Use id() instead. */
@@ -336,6 +344,20 @@ class Report implements Arrayable, Jsonable
         return static::find($this->id());
     }
 
+    /** @deprecated Use Report::find() instead. */
+    public function exists()
+    {
+        return $this->id() && $this->fresh() !== null;
+    }
+
+    /** @deprecated Use Report::find() instead. */
+    public function load()
+    {
+        if ($this->id() && $report = $this->fresh()) {
+            return $this->hydrate($report->raw);
+        }
+    }
+
     public function save()
     {
         $this->date ??= now()->timestamp;
@@ -354,6 +376,37 @@ class Report implements Arrayable, Jsonable
         ReportFacade::delete($this);
 
         return $this->clearCaches();
+    }
+
+    /** @deprecated Only applicable to file reports. */
+    public function parentFolder()
+    {
+        return app(FileReportRepository::class)->reportDirectory($this->id());
+    }
+
+    /** @deprecated Only applicable to file reports. */
+    public function chunksFolder()
+    {
+        return app(FileReportRepository::class)->chunksDirectory($this->id());
+    }
+
+    /** @deprecated Only applicable to file reports. */
+    public function path()
+    {
+        return app(FileReportRepository::class)->reportPath($this->id());
+    }
+
+    /** @deprecated The file repository creates directories when saving reports. */
+    public static function preparePath($path = null)
+    {
+        $directory = app(FileReportRepository::class)->directory();
+        $path = $path ? $directory.'/'.$path : $directory;
+
+        if (! File::exists($path)) {
+            File::makeDirectory($path);
+        }
+
+        return $path;
     }
 
     public function fileData()

@@ -101,22 +101,22 @@ class ReportRepository implements RepositoryContract
         return [];
     }
 
-    private function directory(): string
+    public function directory(): string
     {
         return config('statamic.seo-pro.reports.directory', storage_path('statamic/seopro/reports'));
     }
 
-    private function reportDirectory($id): string
+    public function reportDirectory($id): string
     {
         return $this->directory().'/'.$id;
     }
 
-    private function reportPath($id): string
+    public function reportPath($id): string
     {
         return $this->reportDirectory($id).'/report.yaml';
     }
 
-    private function chunksDirectory($id): string
+    public function chunksDirectory($id): string
     {
         return $this->reportDirectory($id).'/chunks';
     }

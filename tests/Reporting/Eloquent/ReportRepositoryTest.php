@@ -60,6 +60,20 @@ class ReportRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function the_deprecated_load_method_reads_from_the_database()
+    {
+        $report = Report::create(1);
+        $this->assertFalse($report->exists());
+        $this->assertNull($report->load());
+
+        $this->createReportModel();
+
+        $this->assertTrue($report->exists());
+        $this->assertSame($report, $report->load());
+        $this->assertSame(1700000000, $report->date()->timestamp);
+    }
+
+    #[Test]
     public function it_returns_null_for_unknown_ids()
     {
         $this->assertNull($this->repo->find(99));
