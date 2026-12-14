@@ -2,7 +2,6 @@
 
 namespace Statamic\SeoPro\Widgets;
 
-use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Statamic\Contracts\Query\Builder;
@@ -12,7 +11,6 @@ use Statamic\Facades\User;
 use Statamic\SeoPro\Reporting\Report;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\Stache\Query\Builder as StacheBuilder;
-use Statamic\Statamic;
 use Statamic\Widgets\VueComponent;
 use Statamic\Widgets\Widget;
 
@@ -59,6 +57,7 @@ class SeoProWidget extends Widget
         }
 
         $url = cp_route('seo-pro.reports.show', $report->id());
+        $stale = $report->date()->addDays(self::STALE_AFTER_DAYS)->isPast();
         $rules = $this->rules($report, $data['results'], $url);
         $openRules = $rules->reject(fn ($rule) => $rule['status'] === 'pass')->values();
         $passedCount = $rules->count() - $openRules->count();
@@ -66,8 +65,9 @@ class SeoProWidget extends Widget
         return [
             'url' => $url,
             'score' => (int) round($data['score']),
-            'date' => __('seo-pro::messages.widget.date', ['date' => $this->localDate($report)->isoFormat('LL')]),
-            'freshness' => $this->freshness($report),
+            'date' => $report->date()->timestamp,
+            'stale' => $stale,
+            'changeCount' => $stale ? null : $this->changesSince($report),
             'rulesChecked' => trans_choice('seo-pro::messages.widget.rules_checked', $rules->count(), ['count' => $rules->count()]),
             'openRules' => $openRules,
             'passed' => $passedCount
@@ -116,49 +116,6 @@ class SeoProWidget extends Widget
         return SiteDefaults::get()
             ->first(fn ($defaults) => empty(trim((string) ($defaults->augmented()['site_name'] ?? ''))))
             ?->editUrl() ?? cp_route('seo-pro.site-defaults.edit');
-    }
-
-    private function localDate(Report $report): CarbonInterface
-    {
-        return $report->date()
-            ->setTimezone(Statamic::displayTimezone())
-            ->locale(app()->getLocale());
-    }
-
-    private function freshness(Report $report): array
-    {
-        $date = $this->localDate($report);
-        $now = now()->setTimezone($date->getTimezone());
-        $days = (int) max(0, $date->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()));
-
-        if ($days > self::STALE_AFTER_DAYS) {
-            $ago = preg_replace('/(\d) /u', "$1\u{00A0}", $date->diffForHumans($now, [
-                'syntax' => CarbonInterface::DIFF_RELATIVE_TO_NOW,
-                'parts' => 1,
-            ]));
-
-            return [
-                'stale' => true,
-                'text' => __('seo-pro::messages.widget.age_stale', ['ago' => $ago]).' '.__('seo-pro::messages.widget.stale_detail'),
-            ];
-        }
-
-        $time = $date->isoFormat(__('seo-pro::messages.widget.time_format'));
-
-        $created = match ($days) {
-            0 => __('seo-pro::messages.widget.fresh_today', ['time' => $time]),
-            1 => __('seo-pro::messages.widget.fresh_yesterday', ['time' => $time]),
-            default => trans_choice('seo-pro::messages.widget.age_days', $days, ['count' => $days]),
-        };
-
-        if (is_null($changeCount = $this->changesSince($report))) {
-            return ['stale' => false, 'text' => $created];
-        }
-
-        return [
-            'stale' => false,
-            'text' => $created.' '.trans_choice('seo-pro::messages.widget.changes', $changeCount, ['count' => $changeCount]),
-        ];
     }
 
     private function changesSince(Report $report): ?int

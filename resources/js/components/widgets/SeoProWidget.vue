@@ -1,10 +1,11 @@
 <script setup>
 import { Widget, Button, Badge, Description, Heading, HoverCard, Icon, Table, TableRows, TableRow, TableCell } from '@statamic/cms/ui';
+import { DateFormatter } from '@statamic/cms';
 import { Link } from '@statamic/cms/inertia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ScoreRing from './ScoreRing.vue';
 
-defineProps({
+const props = defineProps({
 	icon: String,
 	title: String,
 	reportsUrl: String,
@@ -14,6 +15,46 @@ defineProps({
 });
 
 const truncated = ref({});
+
+const generatedAt = computed(() => new Date(props.report.date * 1000));
+
+const heading = computed(() => {
+	return __('seo-pro::messages.widget.date', {
+		date: DateFormatter.format(generatedAt.value, { dateStyle: 'long' }),
+	});
+});
+
+const freshness = computed(() => {
+	if (props.report.stale) {
+		const ago = DateFormatter.format(generatedAt.value, { relative: 'year' });
+
+		return `${__('seo-pro::messages.widget.age_stale', { ago })} ${__('seo-pro::messages.widget.stale_detail')}`;
+	}
+
+	const generated = generatedText();
+
+	if (props.report.changeCount === null) {
+		return generated;
+	}
+
+	return `${generated} ${__n('seo-pro::messages.widget.changes', props.report.changeCount)}`;
+});
+
+const generatedText = () => {
+	const days = daysSince(generatedAt.value);
+	const time = DateFormatter.format(generatedAt.value, 'time');
+
+	if (days === 0) return __('seo-pro::messages.widget.fresh_today', { time });
+	if (days === 1) return __('seo-pro::messages.widget.fresh_yesterday', { time });
+
+	return __('seo-pro::messages.widget.age_days', { count: days });
+};
+
+const daysSince = (date) => {
+	const startOfDay = (day) => new Date(day.getFullYear(), day.getMonth(), day.getDate());
+
+	return Math.max(0, Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000));
+};
 </script>
 
 <template>
@@ -28,8 +69,8 @@ const truncated = ref({});
 		>
 			<template v-if="report">
 				<div class="@2xl/widget:hidden!">
-					<Heading class="normal-nums" :text="report.date" />
-					<p class="mt-0.5 text-xs text-pretty normal-nums text-gray-500 dark:text-gray-400" v-text="report.freshness.text" />
+					<Heading class="normal-nums" :text="heading" />
+					<p class="mt-0.5 text-xs text-pretty normal-nums text-gray-500 dark:text-gray-400" v-text="freshness" />
 				</div>
 
 				<div
@@ -41,8 +82,8 @@ const truncated = ref({});
 
 				<div class="contents @2xl/widget:flex! @2xl/widget:flex-col! @2xl/widget:gap-4! @2xl/widget:flex-1! @2xl/widget:min-w-0!">
 					<div class="hidden @2xl/widget:block!">
-						<Heading class="normal-nums" :text="report.date" />
-						<p class="mt-0.5 text-xs text-pretty normal-nums text-gray-500 dark:text-gray-400" v-text="report.freshness.text" />
+						<Heading class="normal-nums" :text="heading" />
+						<p class="mt-0.5 text-xs text-pretty normal-nums text-gray-500 dark:text-gray-400" v-text="freshness" />
 					</div>
 
 					<div v-if="showRules && (report.openRules.length || report.passed)">
@@ -114,7 +155,7 @@ const truncated = ref({});
 
 					<div class="flex flex-wrap items-center gap-2 mb-1">
 						<Button variant="default" size="sm" :text="__('seo-pro::messages.view_report')" :href="report.url" />
-						<Button v-if="report.freshness.stale" variant="ghost" size="sm" :text="__('seo-pro::messages.widget.new_report')" :href="createUrl" />
+						<Button v-if="report.stale" variant="ghost" size="sm" :text="__('seo-pro::messages.widget.new_report')" :href="createUrl" />
 					</div>
 				</div>
 			</template>

@@ -16,8 +16,6 @@ class WidgetTest extends TestCase
 {
     private const REPORT_URL = 'http://cool-runnings.com/cp/seo-pro/reports/1';
 
-    private const NBSP = "\u{00A0}";
-
     private const REPORT_AT = 1_700_000_000;
 
     protected function setUp(): void
@@ -30,8 +28,6 @@ class WidgetTest extends TestCase
         if ($this->files->exists($path = storage_path('statamic/seopro/reports'))) {
             $this->files->deleteDirectory($path);
         }
-
-        config(['statamic.system.display_timezone' => 'Europe/Zurich']);
     }
 
     protected function tearDown(): void
@@ -230,79 +226,42 @@ YAML);
         $this->assertSame('A future rule.', $rule['label']);
     }
 
-    private function freshness(string $reportUtc, string $nowUtc): array
-    {
-        config(['statamic.system.track_last_update' => false]);
-        Carbon::setTestNow(Carbon::parse($nowUtc, 'UTC'));
-
-        $report = Mockery::mock(Report::class);
-        $report->shouldReceive('date')->andReturnUsing(fn () => Carbon::parse($reportUtc, 'UTC'));
-
-        return $this->invoke('freshness', $report);
-    }
-
     #[Test]
-    public function freshness_shows_the_time_in_the_display_timezone()
+    public function it_passes_the_report_date_and_the_change_count()
     {
-        // 07:41 UTC is 09:41 in Zurich (summer time).
-        $this->assertSame(
-            ['stale' => false, 'text' => 'Generated today at 9:41 AM.'],
-            $this->freshness('2026-09-30 07:41', '2026-09-30 12:00'),
-        );
-    }
-
-    #[Test]
-    public function freshness_uses_the_display_timezone_for_the_day_boundary()
-    {
-        // 22:30 UTC the day before is 00:30 in Zurich – still today.
-        $this->assertSame('Generated today at 12:30 AM.', $this->freshness('2026-09-29 22:30', '2026-09-30 07:00')['text']);
-        $this->assertSame('Generated yesterday at 11:50 PM.', $this->freshness('2026-09-29 21:50', '2026-09-30 07:00')['text']);
-    }
-
-    #[Test]
-    public function freshness_counts_days()
-    {
-        $this->assertSame('Generated 5 days ago.', $this->freshness('2026-09-25 10:00', '2026-09-30 10:00')['text']);
-    }
-
-    #[Test]
-    public function freshness_turns_stale_after_the_threshold()
-    {
-        $this->assertFalse($this->freshness('2026-08-31 10:00', '2026-09-30 10:00')['stale'], '30 days');
-        $this->assertTrue($this->freshness('2026-08-30 10:00', '2026-09-30 10:00')['stale'], '31 days');
-    }
-
-    #[Test]
-    public function stale_freshness_rounds_to_the_largest_unit()
-    {
-        $this->assertSame(
-            ['stale' => true, 'text' => 'Generated 3'.self::NBSP.'months ago. A lot has probably changed since.'],
-            $this->freshness('2026-06-30 10:00', '2026-09-30 10:00'),
-        );
-    }
-
-    #[Test]
-    public function a_report_from_the_future_counts_as_today()
-    {
-        $result = $this->freshness('2026-10-02 10:00', '2026-09-30 10:00');
-
-        $this->assertFalse($result['stale']);
-        $this->assertStringStartsWith('Generated today at ', $result['text']);
-    }
-
-    #[Test]
-    public function freshness_adds_the_change_count_when_edits_are_tracked()
-    {
-        Carbon::setTestNow(Carbon::parse('2026-09-30 12:00', 'UTC'));
+        $this->actingAsSuper();
         config(['statamic.system.track_last_update' => true]);
+        Carbon::setTestNow(Carbon::parse('2026-09-30 10:00', 'UTC'));
 
-        $report = Mockery::mock(Report::class);
-        $report->shouldReceive('date')->andReturnUsing(fn () => Carbon::parse('2026-09-30 07:41', 'UTC'));
+        $this->entry('page', null);
+        Report::create()->save()->generate();
 
-        $this->assertSame(
-            'Generated today at 9:41 AM. Nothing has been edited since.',
-            $this->invoke('freshness', $report)['text'],
-        );
+        Carbon::setTestNow(Carbon::parse('2026-10-30 10:00', 'UTC'));
+        $this->entry('edited', Carbon::parse('2026-10-01 10:00', 'UTC')->timestamp);
+
+        $report = $this->props()['report'];
+
+        $this->assertSame(Carbon::parse('2026-09-30 10:00', 'UTC')->timestamp, $report['date']);
+        $this->assertFalse($report['stale']);
+        $this->assertSame(1, $report['changeCount']);
+    }
+
+    #[Test]
+    public function it_marks_the_report_as_stale_after_30_days_and_stops_counting_changes()
+    {
+        $this->actingAsSuper();
+        config(['statamic.system.track_last_update' => true]);
+        Carbon::setTestNow(Carbon::parse('2026-09-30 10:00', 'UTC'));
+
+        $this->entry('page', null);
+        Report::create()->save()->generate();
+
+        Carbon::setTestNow(Carbon::parse('2026-10-31 10:01', 'UTC'));
+
+        $report = $this->props()['report'];
+
+        $this->assertTrue($report['stale']);
+        $this->assertNull($report['changeCount']);
     }
 
     private function reportAt(): Report
