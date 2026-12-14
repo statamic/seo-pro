@@ -154,6 +154,8 @@ abstract class Rule
         //
     }
 
+    abstract public function label(): string;
+
     public function siteStatus()
     {
         //

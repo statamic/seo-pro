@@ -32,8 +32,8 @@ class PurgeErrorsCommandTest extends TestCase
     {
         Carbon::setTestNow('2026-04-21 12:00:00');
 
-        ErrorModel::create(['site' => 'default', 'url' => '/never-hit', 'hits' => 1, 'last_hit_at' => null, 'data' => []]);
-        ErrorModel::create(['site' => 'default', 'url' => '/recent', 'hits' => 1, 'last_hit_at' => '2026-04-20 12:00:00', 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/never-hit', 'url_hash' => md5('/never-hit'), 'hits' => 1, 'last_hit_at' => null, 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/recent', 'url_hash' => md5('/recent'), 'hits' => 1, 'last_hit_at' => '2026-04-20 12:00:00', 'data' => []]);
 
         $this
             ->artisan('statamic:seo-pro:purge-errors')
@@ -50,11 +50,11 @@ class PurgeErrorsCommandTest extends TestCase
 
         config(['statamic.seo-pro.redirects.errors.max_errors' => 2]);
 
-        ErrorModel::create(['site' => 'default', 'url' => '/never-hit', 'hits' => 6, 'last_hit_at' => null, 'data' => []]);
-        ErrorModel::create(['site' => 'default', 'url' => '/rarely-hit', 'hits' => 1, 'last_hit_at' => '2026-04-20 12:00:00', 'data' => []]);
-        ErrorModel::create(['site' => 'default', 'url' => '/stale-popular', 'hits' => 5, 'last_hit_at' => '2026-04-01 12:00:00', 'data' => []]);
-        ErrorModel::create(['site' => 'default', 'url' => '/fresh-popular', 'hits' => 5, 'last_hit_at' => '2026-04-20 12:00:00', 'data' => []]);
-        ErrorModel::create(['site' => 'default', 'url' => '/most-popular', 'hits' => 9, 'last_hit_at' => '2026-04-10 12:00:00', 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/never-hit', 'url_hash' => md5('/never-hit'), 'hits' => 6, 'last_hit_at' => null, 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/rarely-hit', 'url_hash' => md5('/rarely-hit'), 'hits' => 1, 'last_hit_at' => '2026-04-20 12:00:00', 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/stale-popular', 'url_hash' => md5('/stale-popular'), 'hits' => 5, 'last_hit_at' => '2026-04-01 12:00:00', 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/fresh-popular', 'url_hash' => md5('/fresh-popular'), 'hits' => 5, 'last_hit_at' => '2026-04-20 12:00:00', 'data' => []]);
+        ErrorModel::create(['site' => 'default', 'url' => '/most-popular', 'url_hash' => md5('/most-popular'), 'hits' => 9, 'last_hit_at' => '2026-04-10 12:00:00', 'data' => []]);
 
         $this
             ->artisan('statamic:seo-pro:purge-errors')

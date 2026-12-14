@@ -38,6 +38,14 @@ class ErrorRepository implements RepositoryContract
         return $this->query()->where('id', $id)->first();
     }
 
+    public function findByUrl(string $url, string $site): ?Error
+    {
+        return $this->query()
+            ->where('url', $url)
+            ->where('site', $site)
+            ->first();
+    }
+
     public function make(): Error
     {
         return app(Error::class);
@@ -71,7 +79,7 @@ class ErrorRepository implements RepositoryContract
     private function generateId(string $url): string
     {
         if ($slug = Str::slug($url)) {
-            return $slug;
+            return Str::substr($slug, 0, 200);
         }
 
         return $this->stache->generateId();

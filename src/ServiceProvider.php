@@ -20,6 +20,7 @@ use Statamic\Facades\Permission;
 use Statamic\Facades\Site;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
+use Statamic\Http\Controllers\CP\Collections\EntriesController;
 use Statamic\Providers\AddonServiceProvider;
 use Statamic\SeoPro\BrokenLinks\ContentSubscriber as BrokenLinksContentSubscriber;
 use Statamic\SeoPro\BrokenLinks\ExternalLink;
@@ -44,6 +45,7 @@ use Statamic\SeoPro\Reporting\Report;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\Stache\Stache;
 use Statamic\Statamic;
+use Statamic\Support\Arr;
 use Statamic\Support\Str;
 
 class ServiceProvider extends AddonServiceProvider
@@ -98,6 +100,7 @@ class ServiceProvider extends AddonServiceProvider
             ->bootGit()
             ->bootAddonScheduledCommands()
             ->bootAddonGraphQL()
+            ->bootCreatingEntryHook()
             ->bootMultisiteCommandHook();
     }
 
@@ -391,6 +394,22 @@ class ServiceProvider extends AddonServiceProvider
 
         GraphQL::addField('EntryInterface', 'seo', $seoField);
         GraphQL::addField('TermInterface', 'seo', $seoField);
+
+        return $this;
+    }
+
+    protected function bootCreatingEntryHook()
+    {
+        // The create entry form is pre-filled with the collection's injected values,
+        // which includes the section defaults. Without this hook, they would be saved
+        // onto new entries instead of being inherited.
+        EntriesController::hook('creating-entry', function ($payload, $next) {
+            if (! request()->has('values.seo')) {
+                $payload->values = Arr::except($payload->values, 'seo');
+            }
+
+            return $next($payload);
+        });
 
         return $this;
     }

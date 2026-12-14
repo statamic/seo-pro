@@ -78,7 +78,6 @@ Route::statamic('search', 'search/index', [
 ]);
 ```
 
-
 ## File Usage
 
 For advanced devs, you may bypass the CP and configure your SEO settings through files. There are 3 sorts of values you may save.
@@ -86,7 +85,7 @@ For advanced devs, you may bypass the CP and configure your SEO settings through
 ### Custom Hardcoded Strings
 
 ```yaml
-title: "A hardcoded string"
+title: 'A hardcoded string'
 ```
 
 ### Field References
@@ -96,8 +95,8 @@ Prefix a field name with `@seo:` to have that field's value referenced automatic
 A field in a specific fieldset may be specified (this is how the CP will save them). The fieldset is completely optional and currently provides no additional benefit.
 
 ```yaml
-title: "@seo:title"
-title: "@seo:post/title"  # with optional fieldset
+title: '@seo:title'
+title: '@seo:post/title' # with optional fieldset
 ```
 
 ### Antlers Templating
@@ -110,9 +109,16 @@ description: "{{ content | strip_tags | truncate(250, '...') }}"
 
 ## JSON-LD
 
-You may configure data for the Organization/Person objects, as well as enable breadcrumb data from your Site Defaults:
+You may configure the entity your site represents, as well as enable breadcrumb data from your Site Defaults:
 
 ![JSON-LD Tab on Site Defaults page](https://raw.githubusercontent.com/statamic/seo-pro/refs/heads/7.x/docs-site-defaults-json-ld.png)
+
+The entity can be an [Organization](https://schema.org/Organization), [Person](https://schema.org/Person), [LocalBusiness](https://schema.org/LocalBusiness) or [Corporation](https://schema.org/Corporation). Its schema is only output on the homepage, as [recommended by Google](https://developers.google.com/search/docs/appearance/structured-data/organization).
+
+Every entity type supports a name, alternate name, description, URL (defaulting to your homepage), logo/image, telephone number, email address, "Same As" URLs (like social media profiles), a postal address and geo coordinates. On top of that:
+
+- **LocalBusiness** supports a price range and opening hours. Leave a day blank to mark it as closed.
+- **Corporation** supports a stock ticker symbol.
 
 You can then configure JSON-LD objects for your content via section defaults, which can be overridden on a per-entry/term basis.
 
@@ -122,7 +128,7 @@ You can even use Antlers to pull data from fields as necessary:
 
 If you want to use any tags or modifiers in your schema, you may need to [add them to an allowlist](https://statamic.dev/frontend/antlers#opting-into-tags-and-modifiers) in Statamic's `antlers.php` config.
 
-The "Organization Logo" will be dynamically resized using Glide to comply with the [JSON-LD schema](https://developers.google.com/search/docs/appearance/structured-data/organization). If you'd prefer to disable this behaviour, you may disable the `json_ld.use_glide_for_logo` option in your config.
+The entity's "Logo / Image" will be dynamically resized using Glide to comply with the [JSON-LD schema](https://developers.google.com/search/docs/appearance/structured-data/organization). If you'd prefer to disable this behaviour, you may disable the `json_ld.use_glide_for_logo` option in your config.
 
 ```php
 // config/statamic/seo-pro.php
@@ -148,13 +154,28 @@ Depending on the size of your site, generating a report may take a while. To pre
 
 ### Widget
 
-You may add a reports widget to your dashboard to get a quick insight into your site's SEO status. Add the following to your `widgets` array within `config/statamic/cp.php` to show the latest report's score:
+You may add a reports widget to your dashboard to get a quick insight into your site's SEO status. It shows when the latest report was generated, its score, and the rules that didn't pass. Each rule links to the report, filtered by that rule, except for the site name, which links to the site defaults.
+
+Add the following to your `widgets` array within `config/statamic/cp.php`:
 
 ```php
 'widgets' => [
     [
         'type' => 'seo_pro',
         'width' => 50,
+    ]
+],
+```
+
+The widget is only shown to users who are allowed to view reports. You may customize it with the following options:
+
+```php
+'widgets' => [
+    [
+        'type' => 'seo_pro',
+        'width' => 50,
+        'title' => 'SEO Check', // Defaults to "SEO Reports".
+        'show_rules' => false, // Defaults to true. Set to false to only show the date and the score.
     ]
 ],
 ```
@@ -244,6 +265,8 @@ You may disable hit tracking in the config:
 Redirects and errors are scoped to individual sites. Each redirect belongs to a single site, and the source URL is stored relative to the site root. For example, a redirect with the source `/about` on the French site will only match requests to `example.com/fr/about` (or `example.fr/about`, depending on your site configuration).
 
 When using the Control Panel, redirects and errors are filtered to the currently selected site. The site can be changed using the site filter in the listing.
+
+A redirect's destination may point to another site. The destination field lets you pick an entry from any site, and the redirect will go to that entry's URL. For URL destinations, use the other site's path (`/fr/a-propos`) or its full URL when sites use separate domains.
 
 When you enable multi-site on an existing install via `php please multisite`, SEO Pro will automatically move your existing redirect and error files into subdirectories for the default site.
 
@@ -556,7 +579,7 @@ You may also override the default `meta.antlers.html` view, though it is not pub
 
 A `sitemap.xml` route is automatically generated for you.
 
-When using multi-site, SEO Pro creates unique sitemaps for each _domain_. If you use multi-site with one domain, a _single_ sitemap gets created and the [`hreflang` attribute](https://developers.google.com/search/docs/specialty/international/localized-versions#sitemap) is getting added to the XML making it easier for search engines to discover localizations of content across your sites. 
+When using multi-site, SEO Pro creates unique sitemaps for each _domain_. If you use multi-site with one domain, a _single_ sitemap gets created and the [`hreflang` attribute](https://developers.google.com/search/docs/specialty/international/localized-versions#sitemap) is getting added to the XML making it easier for search engines to discover localizations of content across your sites.
 
 Probably easier to understand with an example:
 
@@ -703,7 +726,6 @@ Or if you prefer to render your own SEO meta HTML by hand, you can access the SE
 ```
 
 **Tip:** Feel free to browse the schema and test output through the GraphiQL explorer in your CP at `/cp/graphiql`.
-
 
 ## Uninstalling
 

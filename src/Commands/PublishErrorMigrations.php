@@ -88,9 +88,10 @@ class PublishErrorMigrations extends Command
                 ErrorModel::updateOrCreate(
                     [
                         'site' => $error->site(),
-                        'url' => $error->url(),
+                        'url_hash' => md5($error->url()),
                     ],
                     [
+                        'url' => $error->url(),
                         'hits' => $error->hits(),
                         'last_hit_at' => $error->lastHitAt(),
                         'data' => $error->data(),

@@ -1,5 +1,59 @@
 # Release Notes
 
+## 7.16.0 (2026-10-29)
+
+### What's new
+- Allow redirect destinations to select entries across sites [#701](https://github.com/statamic/seo-pro/issues/701) by @edalzell
+
+### What's fixed
+- Fix entries being included in sitemap when disabled in section defaults [#693](https://github.com/statamic/seo-pro/issues/693) by @duncanmcclean
+- Bump actions/setup-node from 7.0.0 to 7.1.0 in the github-actions group [#695](https://github.com/statamic/seo-pro/issues/695) by @dependabot
+- Bump the github-actions group with 2 updates [#696](https://github.com/statamic/seo-pro/issues/696) by @dependabot
+
+
+
+## 7.15.1 (2026-10-02)
+
+### What's fixed
+- Fix broken corners on the selected rule row in the report [#684](https://github.com/statamic/seo-pro/issues/684) by @duncanmcclean
+- Record errors when using the deferred or background queue drivers [#686](https://github.com/statamic/seo-pro/issues/686) by @duncanmcclean
+- Fix error when editing entries without URLs in multisite [#688](https://github.com/statamic/seo-pro/issues/688) by @duncanmcclean
+- Align the report's status colors with the CP and add dark mode values [#690](https://github.com/statamic/seo-pro/issues/690) by @helloDanuk
+- Improve German translations [#682](https://github.com/statamic/seo-pro/issues/682) by @helloDanuk
+
+
+
+## 7.15.0 (2026-09-30)
+
+### What's new
+- Expand JSON-LD entity information in site defaults [#617](https://github.com/statamic/seo-pro/issues/617) by @duncanmcclean
+
+### What's fixed
+- Truncate long error and redirect IDs [#676](https://github.com/statamic/seo-pro/issues/676) by @duncanmcclean
+- Fix UI inconsistencies in the report detail view [#677](https://github.com/statamic/seo-pro/issues/677) by @duncanmcclean
+- Fix hreflangs on taxonomy index pages [#678](https://github.com/statamic/seo-pro/issues/678) by @duncanmcclean
+- Remove misleading Disable option from robots indexing & following fields [#679](https://github.com/statamic/seo-pro/issues/679) by @duncanmcclean
+- Don't flag empty titles and meta descriptions as duplicates [#669](https://github.com/statamic/seo-pro/issues/669) by @helloDanuk
+- Give the NoUnderscoresInUrl rule points so failures affect the score [#680](https://github.com/statamic/seo-pro/issues/680) by @duncanmcclean
+- Revise German translations (de, de_CH) [#670](https://github.com/statamic/seo-pro/issues/670) by @helloDanuk
+
+
+
+## 7.14.3 (2026-09-24)
+
+### What's fixed
+- Fix duplicate and contradictory messages in ideal length rules [#668](https://github.com/statamic/seo-pro/issues/668) by @helloDanuk
+- Skip redirects that resolve to the URL being visited [#673](https://github.com/statamic/seo-pro/issues/673) by @duncanmcclean
+
+
+
+## 7.14.2 (2026-09-17)
+
+### What's fixed
+- Fix dark mode colours in the report Page Details modal [#666](https://github.com/statamic/seo-pro/issues/666) by @duncanmcclean
+
+
+
 ## 7.14.1 (2026-09-07)
 
 ### What's fixed

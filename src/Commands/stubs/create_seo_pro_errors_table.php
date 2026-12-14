@@ -14,13 +14,14 @@ return new class extends Migration
         Schema::create('seo_pro_errors', function (Blueprint $table) {
             $table->id();
             $table->string('site');
-            $table->string('url');
+            $table->text('url');
+            $table->char('url_hash', 32);
             $table->integer('hits');
             $table->dateTime('last_hit_at')->nullable()->index();
             $table->json('data');
             $table->timestamps();
 
-            $table->index(['site', 'url']);
+            $table->index(['site', 'url_hash']);
         });
     }
 

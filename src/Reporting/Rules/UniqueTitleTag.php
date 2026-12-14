@@ -7,12 +7,18 @@ use Statamic\SeoPro\Reporting\Rule;
 
 class UniqueTitleTag extends Rule
 {
+    use Concerns\DeductsPointsForFailingPages;
     use Concerns\FailsWhenPagesDontPass;
 
     /**
      * Number of pages with this page's title.
      */
     protected $count;
+
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.unique_title_label');
+    }
 
     public function actionablePill()
     {
@@ -49,6 +55,12 @@ class UniqueTitleTag extends Rule
 
     public function processPage()
     {
+        if (blank($this->title())) {
+            $this->count = 0;
+
+            return;
+        }
+
         $this->count = $this
             ->groupAllPagesByTitle()
             ->get($this->title())
@@ -80,22 +92,12 @@ class UniqueTitleTag extends Rule
 
     public function pageStatus()
     {
-        return $this->count === 1 ? 'pass' : 'fail';
+        return $this->count <= 1 ? 'pass' : 'fail';
     }
 
     protected function title()
     {
         return $this->page->get('title');
-    }
-
-    public function maxPoints()
-    {
-        return $this->points() * $this->report->pages()->count();
-    }
-
-    public function demerits()
-    {
-        return $this->points() * $this->failures;
     }
 
     protected function points()

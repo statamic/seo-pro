@@ -2,6 +2,7 @@
 
 namespace Tests\Redirects;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\Facades\Role;
 use Statamic\Facades\User;
@@ -169,6 +170,30 @@ class StoreRedirectTest extends TestCase
                 'enabled' => true,
             ])
             ->assertSessionHasErrors('source');
+    }
+
+    #[Test]
+    #[DataProvider('longUrlProvider')]
+    public function urls_may_not_be_longer_than_255_characters(string $field)
+    {
+        $this
+            ->actingAs(User::make()->makeSuper()->save())
+            ->post(cp_route('seo-pro.redirects.store'), [
+                'source' => '/old-url',
+                'destination' => '/new-url',
+                $field => '/'.str_repeat('a', 255),
+                'response_code' => 301,
+                'enabled' => true,
+            ])
+            ->assertSessionHasErrors($field);
+    }
+
+    public static function longUrlProvider(): array
+    {
+        return [
+            'source' => ['source'],
+            'destination' => ['destination'],
+        ];
     }
 
     #[Test]

@@ -83,7 +83,7 @@ EXPECTED;
         $expected = <<<"EXPECTED"
 date: $now->timestamp
 status: fail
-score: 75.0
+score: 86.0
 pages_crawled: 10
 pages_actionable: 10
 results:
@@ -92,7 +92,7 @@ results:
   IdealTitleLength:
     failures: 0
     warnings: 10
-  UniqueMetaDescription: 10
+  UniqueMetaDescription: 0
   IdealMetaDescriptionLength:
     failures: 10
     warnings: 0
@@ -207,7 +207,7 @@ EXPECTED;
         $expected = <<<"EXPECTED"
 date: $now->timestamp
 status: fail
-score: 75.0
+score: 86.0
 pages_crawled: 10
 pages_actionable: 6
 results:
@@ -255,7 +255,7 @@ EXPECTED;
         $expected = <<<"EXPECTED"
 date: $now->timestamp
 status: fail
-score: 75.0
+score: 86.0
 pages_crawled: 10
 pages_actionable: 10
 results:
@@ -264,7 +264,7 @@ results:
   IdealTitleLength:
     failures: 0
     warnings: 10
-  UniqueMetaDescription: 10
+  UniqueMetaDescription: 0
   IdealMetaDescriptionLength:
     failures: 10
     warnings: 0
@@ -299,7 +299,7 @@ EXPECTED;
         $expected = <<<"EXPECTED"
 date: $now->timestamp
 status: fail
-score: 76.0
+score: 86.0
 pages_crawled: 9
 pages_actionable: 9
 results:
@@ -308,7 +308,7 @@ results:
   IdealTitleLength:
     failures: 0
     warnings: 9
-  UniqueMetaDescription: 9
+  UniqueMetaDescription: 0
   IdealMetaDescriptionLength:
     failures: 9
     warnings: 0
@@ -339,7 +339,7 @@ EXPECTED;
         $expected = <<<"EXPECTED"
 date: $now->timestamp
 status: fail
-score: 82.0
+score: 88.0
 pages_crawled: 4
 pages_actionable: 4
 results:
@@ -348,7 +348,7 @@ results:
   IdealTitleLength:
     failures: 0
     warnings: 4
-  UniqueMetaDescription: 4
+  UniqueMetaDescription: 0
   IdealMetaDescriptionLength:
     failures: 4
     warnings: 0
@@ -468,6 +468,57 @@ EXPECTED;
     }
 
     #[Test]
+    public function it_shows_page_descriptions_and_comments_for_title_length()
+    {
+        $this->generateEntries(5);
+
+        $titles = [null, str_repeat('a', 5), str_repeat('a', 45), str_repeat('a', 65), str_repeat('a', 80)];
+
+        Entry::all()->values()->each(fn ($entry, $i) => $entry->set('seo', ['title' => $titles[$i]])->save());
+
+        $this->assertPageResults('IdealTitleLength', [
+            ['status' => 'fail', 'description' => 'Title tag is missing.', 'comment' => ''],
+            ['status' => 'warning', 'description' => 'Title tag is too short.', 'comment' => 'Title tag is 5 characters. Ideal length is 30–60.'],
+            ['status' => 'pass', 'description' => 'Title tag is within the ideal length range.', 'comment' => 'Title tag is 45 characters.'],
+            ['status' => 'warning', 'description' => 'Title tag is too long.', 'comment' => 'Title tag is 65 characters. Ideal length is 30–60.'],
+            ['status' => 'fail', 'description' => 'Title tag is too long.', 'comment' => 'Title tag is 80 characters. Ideal length is 30–60.'],
+        ]);
+    }
+
+    #[Test]
+    public function it_shows_page_descriptions_and_comments_for_description_length()
+    {
+        $this->generateEntries(5);
+
+        $descriptions = [null, str_repeat('a', 50), str_repeat('a', 140), str_repeat('a', 200), str_repeat('a', 260)];
+
+        Entry::all()->values()->each(fn ($entry, $i) => $entry->set('seo', ['description' => $descriptions[$i]])->save());
+
+        $this->assertPageResults('IdealMetaDescriptionLength', [
+            ['status' => 'fail', 'description' => 'Meta description is missing.', 'comment' => ''],
+            ['status' => 'warning', 'description' => 'Meta description is too short.', 'comment' => 'Meta description is 50 characters. Ideal length is 120–160.'],
+            ['status' => 'pass', 'description' => 'Meta description is within the ideal length range.', 'comment' => 'Meta description is 140 characters.'],
+            ['status' => 'warning', 'description' => 'Meta description is too long.', 'comment' => 'Meta description is 200 characters. Ideal length is 120–160.'],
+            ['status' => 'fail', 'description' => 'Meta description is too long.', 'comment' => 'Meta description is 260 characters. Ideal length is 120–160.'],
+        ]);
+    }
+
+    #[Test]
+    public function it_counts_multibyte_characters_when_measuring_length()
+    {
+        $this->generateEntries(1);
+
+        // 35 characters, but 70 bytes.
+        Entry::all()->each(fn ($entry) => $entry->set('seo', [
+            'title' => str_repeat('ü', 35),
+            'description' => str_repeat('ü', 140),
+        ])->save());
+
+        $this->assertEquals('pass', $this->getPageResults('IdealTitleLength')->first()['status']);
+        $this->assertEquals('pass', $this->getPageResults('IdealMetaDescriptionLength')->first()['status']);
+    }
+
+    #[Test]
     public function it_filters_pages_down_to_those_failing_a_rule()
     {
         $this->generateReportWithDuplicateTitles();
@@ -522,6 +573,53 @@ EXPECTED;
         $this->assertCount(0, $response->json('data'));
     }
 
+    #[Test]
+    public function it_does_not_flag_empty_titles_and_descriptions_as_duplicates()
+    {
+        $this->generateEntries(3);
+
+        Entry::all()->each(fn ($entry) => $entry->set('seo', ['title' => null, 'description' => null])->save());
+
+        $this->assertEquals(0, $this->getReportResult('UniqueTitleTag'));
+        $this->assertEquals(0, $this->getReportResult('UniqueMetaDescription'));
+    }
+
+    #[Test]
+    public function it_does_not_score_100_when_meta_descriptions_are_missing()
+    {
+        $this->generateEntries(5);
+
+        Report::create()->save()->generate();
+
+        $report = Report::find(1);
+
+        $this->assertEquals(0, $report->results()['UniqueMetaDescription']);
+        $this->assertEquals(['failures' => 5, 'warnings' => 0], $report->results()['IdealMetaDescriptionLength']);
+        $this->assertEquals(88, $report->score());
+    }
+
+    #[Test]
+    public function it_does_not_score_100_when_urls_contain_underscores()
+    {
+        collect(range(1, 5))->each(function ($i) {
+            Entry::make()
+                ->collection('articles')
+                ->blueprint('article')
+                ->slug('test_entry_'.$i)
+                ->set('title', 'Test Entry '.$i)
+                ->set('seo', ['description' => "A unique meta description for test entry {$i}, written to be an ideal length so that search engines can display all of it in their results."])
+                ->save();
+        });
+
+        Report::create()->save()->generate();
+
+        $report = Report::find(1);
+
+        $this->assertEquals(5, $report->results()['NoUnderscoresInUrl']);
+        $this->assertEquals(['failures' => 0, 'warnings' => 0], $report->results()['IdealMetaDescriptionLength']);
+        $this->assertEquals(88, $report->score());
+    }
+
     private function generateReportWithDuplicateTitles()
     {
         collect(range(1, 5))->each(function ($i) {
@@ -569,6 +667,26 @@ EXPECTED;
         });
 
         return $this;
+    }
+
+    private function assertPageResults($rule, $expected)
+    {
+        $this->assertEqualsCanonicalizing(
+            collect($expected)->map(fn ($result) => json_encode($result))->all(),
+            $this->getPageResults($rule)->map(fn ($result) => json_encode($result))->all(),
+        );
+    }
+
+    private function getPageResults($rule)
+    {
+        if (! Report::find(1)) {
+            Report::create()->save()->generate();
+        }
+
+        return Report::find(1)->pages()
+            ->map(fn ($page) => collect($page->getRuleResults())->firstWhere('handle', $rule))
+            ->map(fn ($result) => ['status' => $result['status'], 'description' => $result['description'], 'comment' => $result['comment']])
+            ->values();
     }
 
     private function getReportResult($key)

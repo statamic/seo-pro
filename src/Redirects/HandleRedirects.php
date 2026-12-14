@@ -9,6 +9,7 @@ use Statamic\SeoPro\Facades\Redirect as RedirectFacade;
 use Statamic\Sites\Site as SiteInstance;
 use Statamic\Statamic;
 use Statamic\Support\Str;
+use Throwable;
 
 class HandleRedirects
 {
@@ -27,14 +28,17 @@ class HandleRedirects
             return;
         }
 
+        $destination = $this->resolveDestination($redirect, $path, $request);
+
+        if ($this->redirectsToItself($destination, $request)) {
+            return;
+        }
+
         if (config('statamic.seo-pro.redirects.track_hits', true)) {
             RecordRedirectHit::dispatch($redirect->id());
         }
 
-        return redirect(
-            $this->resolveDestination($redirect, $path, $request),
-            $redirect->responseCode(),
-        );
+        return redirect($destination, $redirect->responseCode());
     }
 
     private function stripSitePrefix(string $requestPath, SiteInstance $site): string
@@ -86,9 +90,23 @@ class HandleRedirects
 
     private function recordError(string $path, string $siteHandle): void
     {
-        if (config('statamic.seo-pro.redirects.errors.enabled')) {
-            RecordError::dispatch($path, $siteHandle);
+        if (! config('statamic.seo-pro.redirects.errors.enabled')) {
+            return;
         }
+
+        try {
+            RecordError::dispatch($path, $siteHandle)
+                ->afterResponse($this->usingDeferredQueueDriver());
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function usingDeferredQueueDriver(): bool
+    {
+        $driver = config('queue.connections.'.config('queue.default').'.driver');
+
+        return in_array($driver, ['deferred', 'background']);
     }
 
     private function resolveDestination(Redirect $redirect, string $path, Request $request): string
@@ -110,5 +128,13 @@ class HandleRedirects
         }
 
         return $destination;
+    }
+
+    private function redirectsToItself(string $destination, Request $request): bool
+    {
+        return Str::of(url($destination))
+            ->before('?')
+            ->rtrim('/')
+            ->exactly($request->url());
     }
 }

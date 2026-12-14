@@ -13,6 +13,8 @@ interface ErrorRepository
 
     public function find($id): ?Error;
 
+    public function findByUrl(string $url, string $site): ?Error;
+
     public function make(): Error;
 
     public function save(Error $error): void;

@@ -37,7 +37,7 @@ class ImportRedirectsController extends CpController
 
         if (! $headers->contains('source') || ! $headers->contains('destination')) {
             return response()->json([
-                'message' => 'The CSV must have at least two columns: source, destination.',
+                'message' => __('seo-pro::messages.import_redirects_missing_columns'),
             ], 422);
         }
 
@@ -48,9 +48,10 @@ class ImportRedirectsController extends CpController
 
         $rows->each(function (array $row) use ($headers, $site, $defaultResponseCode, &$created, &$updated) {
             $source = trim($row['source'] ?? '');
+            $enabled = trim($row['enabled'] ?? '');
             $destination = trim($row['destination'] ?? '');
 
-            if (empty($source)) {
+            if (empty($source) || Str::length($source) > 255 || Str::length($destination) > 255) {
                 return;
             }
 
@@ -66,8 +67,8 @@ class ImportRedirectsController extends CpController
                     $existingRedirect->responseCode((int) $row['response_code'] ?: $defaultResponseCode);
                 }
 
-                if ($headers->contains('enabled')) {
-                    $existingRedirect->enabled(filter_var($row['enabled'], FILTER_VALIDATE_BOOLEAN));
+                if ($enabled !== '') {
+                    $existingRedirect->enabled(filter_var($enabled, FILTER_VALIDATE_BOOLEAN));
                 }
 
                 if ($headers->contains('description') && $description = trim($row['description'])) {
@@ -77,7 +78,6 @@ class ImportRedirectsController extends CpController
                 $existingRedirect->save();
                 $updated++;
             } else {
-                $enabled = $headers->contains('enabled') ? filter_var($row['enabled'], FILTER_VALIDATE_BOOLEAN) : true;
                 $responseCode = $headers->contains('response_code') ? ((int) $row['response_code'] ?: $defaultResponseCode) : $defaultResponseCode;
 
                 $redirect = Facades\Redirect::make()
@@ -85,7 +85,7 @@ class ImportRedirectsController extends CpController
                     ->source($source)
                     ->destination($destination)
                     ->responseCode($responseCode)
-                    ->enabled($enabled);
+                    ->enabled($enabled === '' || filter_var($enabled, FILTER_VALIDATE_BOOLEAN));
 
                 if ($headers->contains('description') && $description = trim($row['description'])) {
                     $redirect->set('description', $description);

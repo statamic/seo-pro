@@ -164,6 +164,19 @@ class SitemapTest extends TestCase
         $this->assertEquals('<?xml version="1.0" encoding="UTF-8"?> test', $content);
     }
 
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/704
+     */
+    #[Test]
+    public function it_doesnt_reference_an_xsl_stylesheet()
+    {
+        config()->set('statamic.seo-pro.sitemap.pagination.enabled', true);
+        config()->set('statamic.seo-pro.sitemap.pagination.limit', 5);
+
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('xml-stylesheet', false);
+        $this->get('/sitemap_1.xml')->assertOk()->assertDontSee('xml-stylesheet', false);
+    }
+
     #[Test]
     public function it_uses_cascade_to_generate_priorities()
     {
@@ -216,6 +229,49 @@ class SitemapTest extends TestCase
         $this->assertEquals('hourly', $frequencies->get('http://cool-runnings.com/about'));
         $this->assertEquals('daily', $frequencies->get('http://cool-runnings.com/articles'));
         $this->assertEquals('weekly', $frequencies->get('http://cool-runnings.com/dance'));
+    }
+
+    #[Test]
+    public function it_excludes_entries_with_sitemap_disabled()
+    {
+        $this->setSeoOnEntry(Entry::findByUri('/about')->entry(), [
+            'sitemap' => false,
+        ]);
+
+        $content = $this
+            ->get('/sitemap.xml')
+            ->assertOk()
+            ->getContent();
+
+        $locs = $this->getPagesFromSitemapXml($content)->pluck('loc');
+
+        $this->assertCount(6, $locs);
+        $this->assertNotContains('http://cool-runnings.com/about', $locs);
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/692
+     */
+    #[Test]
+    public function it_excludes_entries_with_sitemap_disabled_in_section_defaults()
+    {
+        $this
+            ->setSeoOnCollection(Collection::find('pages'), [
+                'sitemap' => false,
+            ])
+            ->setSeoOnEntry(Entry::findByUri('/about')->entry(), [
+                'title' => 'Custom Title',
+            ]);
+
+        $content = $this
+            ->get('/sitemap.xml')
+            ->assertOk()
+            ->getContent();
+
+        $locs = $this->getPagesFromSitemapXml($content)->pluck('loc');
+
+        $this->assertNotContains('http://cool-runnings.com/about', $locs);
+        $this->assertNotContains('http://cool-runnings.com/articles', $locs);
     }
 
     #[Test]

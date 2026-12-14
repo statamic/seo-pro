@@ -7,9 +7,15 @@ use Statamic\Support\Str;
 
 class NoUnderscoresInUrl extends Rule
 {
+    use Concerns\DeductsPointsForFailingPages;
     use Concerns\FailsWhenPagesDontPass;
 
     protected $passes;
+
+    public function label(): string
+    {
+        return __('seo-pro::messages.rules.no_underscores_in_url_label');
+    }
 
     public function actionablePill()
     {
@@ -33,6 +39,11 @@ class NoUnderscoresInUrl extends Rule
             $this->failures,
             ['count' => $this->failures]
         );
+    }
+
+    protected function points()
+    {
+        return 1;
     }
 
     public function processPage()

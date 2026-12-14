@@ -3,10 +3,15 @@
 namespace Tests\Redirects;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
 use Statamic\SeoPro\Facades;
 use Statamic\SeoPro\Redirects\RecordError;
 use Statamic\SeoPro\Redirects\RecordRedirectHit;
@@ -84,6 +89,52 @@ class HandleRedirectsTest extends TestCase
         $this
             ->get('/old-url')
             ->assertRedirect('/new-url')
+            ->assertStatus(301);
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/672
+     */
+    #[Test]
+    #[DataProvider('selfReferencingRedirectProvider')]
+    public function it_does_not_redirect_to_the_url_being_visited(string $source, string $destination, string $url)
+    {
+        Facades\Redirect::make()
+            ->id('abc')
+            ->source($source)
+            ->destination($destination)
+            ->responseCode(301)
+            ->enabled(true)
+            ->save();
+
+        $this->get($url)->assertNotFound();
+    }
+
+    public static function selfReferencingRedirectProvider(): array
+    {
+        return [
+            'same url' => ['/foo', '/foo', '/foo'],
+            'url differing by case' => ['/Foo', '/foo', '/foo'],
+            'url differing by trailing slash' => ['/foo', '/foo/', '/foo'],
+            'absolute url' => ['/Foo', 'http://cool-runnings.com/foo', '/foo'],
+            'wildcard' => ['/blog/*', '/blog/$1', '/blog/hello-world'],
+        ];
+    }
+
+    #[Test]
+    public function it_redirects_urls_differing_from_the_destination_by_case()
+    {
+        Facades\Redirect::make()
+            ->id('abc')
+            ->source('/Foo')
+            ->destination('/foo')
+            ->responseCode(301)
+            ->enabled(true)
+            ->save();
+
+        $this
+            ->get('/Foo')
+            ->assertRedirect('/foo')
             ->assertStatus(301);
     }
 
@@ -191,6 +242,22 @@ class HandleRedirectsTest extends TestCase
     }
 
     #[Test]
+    public function it_redirects_to_the_same_path_on_another_domain()
+    {
+        Facades\Redirect::make()
+            ->id('abc')
+            ->source('/foo')
+            ->destination('https://example.com/foo')
+            ->responseCode(301)
+            ->enabled(true)
+            ->save();
+
+        $this
+            ->get('/foo')
+            ->assertRedirect('https://example.com/foo');
+    }
+
+    #[Test]
     public function it_dispatches_a_job_to_record_the_hit()
     {
         Queue::fake();
@@ -248,6 +315,54 @@ class HandleRedirectsTest extends TestCase
         $this->get('/nonexistent-url')->assertNotFound();
 
         Queue::assertPushed(RecordError::class, fn ($job) => $job->url === '/nonexistent-url' && $job->site === 'default');
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/685
+     */
+    #[Test]
+    #[DataProvider('deferredQueueDriverProvider')]
+    public function it_dispatches_a_record_error_job_after_the_response_when_using_a_deferred_queue_driver(string $driver)
+    {
+        Bus::fake();
+
+        config([
+            'queue.default' => $driver,
+            "queue.connections.{$driver}" => ['driver' => $driver],
+            'statamic.seo-pro.redirects.errors.enabled' => true,
+        ]);
+
+        $this->get('/nonexistent-url')->assertNotFound();
+
+        Bus::assertDispatchedAfterResponse(
+            RecordError::class,
+            fn ($job) => $job->url === '/nonexistent-url' && $job->site === 'default'
+        );
+    }
+
+    public static function deferredQueueDriverProvider(): array
+    {
+        return [
+            'deferred' => ['deferred'],
+            'background' => ['background'],
+        ];
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/709
+     */
+    #[Test]
+    public function it_reports_errors_thrown_while_recording_an_error_without_breaking_the_response()
+    {
+        Exceptions::fake();
+
+        config(['statamic.seo-pro.redirects.errors.enabled' => true]);
+
+        Facades\Error::shouldReceive('findByUrl')->andThrow(new RuntimeException('Recording failed'));
+
+        $this->get('/nonexistent-url')->assertNotFound();
+
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Recording failed');
     }
 
     #[Test]
@@ -435,6 +550,41 @@ class HandleRedirectsTest extends TestCase
         $this
             ->get('/old-post')
             ->assertRedirect($entry->absoluteUrl())
+            ->assertStatus(301);
+    }
+
+    #[Test]
+    public function it_redirects_to_an_entry_on_another_site()
+    {
+        config(['statamic.system.multisite' => true, 'statamic.editions.pro' => true]);
+
+        Site::setSites([
+            'en' => ['name' => 'English', 'url' => 'http://example.com/', 'locale' => 'en_US'],
+            'fr' => ['name' => 'French', 'url' => 'http://example.fr/', 'locale' => 'fr_FR'],
+        ]);
+
+        $collection = tap(Collection::make('posts')->sites(['en', 'fr'])->routes('/posts/{slug}'))->save();
+
+        tap(Entry::make()
+            ->id('post-fr')
+            ->locale('fr')
+            ->collection($collection)
+            ->slug('bonjour')
+            ->data(['title' => 'Bonjour'])
+        )->save();
+
+        Facades\Redirect::make()
+            ->id('abc')
+            ->site('en')
+            ->source('/old-post')
+            ->destination('entry::post-fr')
+            ->responseCode(301)
+            ->enabled(true)
+            ->save();
+
+        $this
+            ->get('http://example.com/old-post')
+            ->assertRedirect('http://example.fr/posts/bonjour')
             ->assertStatus(301);
     }
 }

@@ -3,6 +3,7 @@
 namespace Statamic\SeoPro\Redirects;
 
 use Statamic\Facades\Blueprint as BlueprintFacade;
+use Statamic\Facades\Site;
 use Statamic\Fields\Blueprint as FieldsBlueprint;
 use Statamic\SeoPro\Rules\ValidRedirectUrl;
 
@@ -24,7 +25,7 @@ class RedirectBlueprint
                                         'type' => 'redirect_source',
                                         'display' => __('seo-pro::messages.source'),
                                         'instructions' => __('seo-pro::messages.redirect_source'),
-                                        'validate' => ['required', new ValidRedirectUrl],
+                                        'validate' => ['required', 'max:255', new ValidRedirectUrl],
                                         'listable' => true,
                                         'focus' => true,
                                     ],
@@ -35,8 +36,9 @@ class RedirectBlueprint
                                         'type' => 'link',
                                         'display' => __('seo-pro::messages.destination'),
                                         'instructions' => __('seo-pro::messages.redirect_destination'),
-                                        'validate' => ['required'],
+                                        'validate' => ['required', 'max:255'],
                                         'listable' => true,
+                                        'select_across_sites' => Site::multiEnabled(),
                                     ],
                                 ],
                                 [

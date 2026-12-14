@@ -116,12 +116,10 @@ class Redirect
 
         if ($isNew) {
             RedirectCreated::dispatch($this);
+        }
 
-            Error::query()
-                ->where('url', $this->source())
-                ->where('site', $this->site())
-                ->get()
-                ->each->delete();
+        if ($isNew && $this->source()) {
+            Error::findByUrl($this->source(), $this->site())?->delete();
         }
 
         RedirectSaved::dispatch($this);
