@@ -1,0 +1,9 @@
+node_modules
+vendor
+resources/dist
+tests/Fixtures
+package-lock.json
+composer.lock
+CHANGELOG.md
+*.php
+*.antlers.html
