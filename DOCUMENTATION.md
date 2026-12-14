@@ -171,8 +171,6 @@ Alternatively, you may store reports in the database by changing the driver:
 
 Then run `php please seo-pro:database-reports` to publish the migration and import existing reports.
 
-Imported reports receive new IDs. If the import fails, you can safely retry it. Repeating a successful import will create duplicates.
-
 ### Queuing Reports
 
 Depending on the size of your site, generating a report may take a while. To prevent request timeouts, you may enable queues, and the reports will be truly queued in the background.
