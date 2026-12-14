@@ -40,11 +40,16 @@ class GenerateReportTest extends TestCase
     }
 
     #[Test]
-    public function it_generates_a_report_into_the_database()
+    public function it_stores_a_chunked_report_in_the_database()
     {
-        $this->generateEntries(5)->generateTerms(5);
+        config(['statamic.seo-pro.reports.queue_chunk_size' => 3]);
 
-        Report::create()->save()->generate();
+        $this
+            ->generateEntries(5)
+            ->generateTerms(5);
+
+        $this->artisan('statamic:seo-pro:generate-report')
+            ->assertSuccessful();
 
         $this->assertDatabaseHas('seo_pro_reports', ['id' => 1, 'status' => 'fail', 'pages_crawled' => 10, 'pages_actionable' => 10]);
         $this->assertDatabaseCount('seo_pro_report_pages', 10);
@@ -57,20 +62,5 @@ class GenerateReportTest extends TestCase
         $this->assertCount(10, $report->withPages()->pages());
         $this->assertSame('fail', $report->pages()->first()->status());
         $this->assertFileDoesNotExist(storage_path('statamic/seopro/reports'));
-    }
-
-    #[Test]
-    public function it_generates_a_large_report_in_chunks()
-    {
-        config(['statamic.seo-pro.reports.queue_chunk_size' => 3]);
-
-        $this->generateEntries(7);
-
-        Report::create()->save()->generate();
-
-        $this->assertDatabaseCount('seo_pro_report_pages', 7);
-        $this->assertDatabaseCount('seo_pro_report_chunks', 0);
-        $this->assertTrue(Report::find(1)->isGenerated());
-        $this->assertSame(7, Report::find(1)->pagesCrawled());
     }
 }

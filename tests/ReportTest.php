@@ -13,9 +13,12 @@ use Statamic\Facades\YAML;
 use Statamic\SeoPro\Reporting\Chunk;
 use Statamic\SeoPro\Reporting\Report;
 use Statamic\Support\Str;
+use Tests\Reporting\GeneratesContent;
 
 class ReportTest extends TestCase
 {
+    use GeneratesContent;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -671,33 +674,6 @@ EXPECTED;
         }
 
         return storage_path('statamic/seopro/reports').$path;
-    }
-
-    private function generateEntries($count)
-    {
-        collect(range(1, $count))->each(function ($i) {
-            Entry::make()
-                ->collection('articles')
-                ->blueprint('article')
-                ->slug('test-entry-'.$i)
-                ->set('title', 'Test Entry '.$i)
-                ->save();
-        });
-
-        return $this;
-    }
-
-    private function generateTerms($count)
-    {
-        collect(range(1, $count))->each(function ($i) {
-            Term::make()
-                ->slug($slug = 'test-term-'.$i)
-                ->taxonomy('topics')
-                ->set('title', 'Test Term '.$i)
-                ->save();
-        });
-
-        return $this;
     }
 
     private function assertPageResults($rule, $expected)
