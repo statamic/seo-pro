@@ -179,7 +179,7 @@ return [
         'changes' => '{0} Nothing has been edited since.|{1} One entry has been edited since.|[2,*] :count entries have been edited since.',
         'rules_checked' => ':count rule checked|:count rules checked',
         'rules_passed' => ':count rule passed|:count rules passed',
-        'pages' => '{1}1 page|[0,*]:count pages',
+        'pages' => ':count page|:count pages',
         'site_wide' => 'Site',
         'all_passed' => 'All rules passed',
         'hint_aria' => 'About the rules',

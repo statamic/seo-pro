@@ -115,7 +115,7 @@ class WidgetTest extends TestCase
 
         $rule = $report['openRules']->firstWhere('handle', 'NoUnderscoresInUrl');
         $this->assertSame('fail', $rule['status']);
-        $this->assertSame('5 pages', $rule['badge']);
+        $this->assertSame(5, $rule['pageCount']);
         $this->assertSame(self::REPORT_URL.'?rule=NoUnderscoresInUrl', $rule['url']);
 
         $this->assertNotContains('pass', $report['openRules']->pluck('status'));
@@ -155,7 +155,7 @@ YAML);
         $rule = $this->rules(['SiteName' => false])->first();
 
         $this->assertSame('Site name', $rule['label']);
-        $this->assertSame('Site', $rule['badge']);
+        $this->assertNull($rule['pageCount']);
         $this->assertSame('http://cool-runnings.com/cp/seo-pro/site-defaults/edit', $rule['url']);
     }
 
@@ -175,16 +175,8 @@ YAML);
         $rule = $this->rules(['NoUnderscoresInUrl' => 3])->first();
 
         $this->assertSame('URL without underscores', $rule['label']);
-        $this->assertSame('3 pages', $rule['badge']);
+        $this->assertSame(3, $rule['pageCount']);
         $this->assertSame(self::REPORT_URL.'?rule=NoUnderscoresInUrl', $rule['url']);
-    }
-
-    #[Test]
-    public function one_page_is_singular()
-    {
-        $rule = $this->rules(['ThreeSegmentUrls' => 1])->first();
-
-        $this->assertSame('1 page', $rule['badge']);
     }
 
     #[Test]
@@ -192,7 +184,7 @@ YAML);
     {
         $rule = $this->rules(['IdealTitleLength' => ['failures' => 1, 'warnings' => 5]])->first();
 
-        $this->assertSame('6 pages', $rule['badge']);
+        $this->assertSame(6, $rule['pageCount']);
     }
 
     #[Test]

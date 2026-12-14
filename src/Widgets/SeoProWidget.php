@@ -78,9 +78,7 @@ class SeoProWidget extends Widget
                 'handle' => $rule->id(),
                 'label' => $rule->label(),
                 'status' => $rule->status(),
-                'badge' => $rule->validatesPages() && $pageCount !== null
-                    ? trans_choice('seo-pro::messages.widget.pages', $pageCount, ['count' => $pageCount])
-                    : __('seo-pro::messages.widget.site_wide'),
+                'pageCount' => $rule->validatesPages() ? $pageCount : null,
                 'url' => $this->ruleUrl($report, $rule),
             ];
         });

@@ -56,6 +56,14 @@ const measureTruncation = (rule, event) => {
     truncated.value[rule.handle] = event.currentTarget.scrollWidth > event.currentTarget.clientWidth;
 };
 
+const badge = (rule) => {
+    if (rule.pageCount === null) {
+        return __('seo-pro::messages.widget.site_wide');
+    }
+
+    return __n('seo-pro::messages.widget.pages', rule.pageCount);
+};
+
 const generatedText = () => {
     const days = daysSince(generatedAt.value);
     const time = DateFormatter.format(generatedAt.value, 'time');
@@ -172,7 +180,7 @@ const daysSince = (date) => {
                                                     v-text="rule.label"
                                                 />
                                             </span>
-                                            <Badge pill :text="rule.badge" />
+                                            <Badge pill :text="badge(rule)" />
                                         </component>
                                     </TableCell>
                                 </TableRow>

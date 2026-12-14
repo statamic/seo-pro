@@ -179,7 +179,7 @@ return [
         'changes' => '{0} Seither wurde nichts bearbeitet.|{1} Seither wurde ein Eintrag bearbeitet.|[2,*] Seither wurden :count Einträge bearbeitet.',
         'rules_checked' => ':count Regel geprüft|:count Regeln geprüft',
         'rules_passed' => ':count Regel bestanden|:count Regeln bestanden',
-        'pages' => '{1}1 Seite|[0,*]:count Seiten',
+        'pages' => ':count Seite|:count Seiten',
         'site_wide' => 'Website',
         'all_passed' => 'Alle Regeln bestanden',
         'hint_aria' => 'Erklärung zu den Regeln',
