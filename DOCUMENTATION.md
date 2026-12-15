@@ -499,11 +499,13 @@ SEO Pro checks for excluded hosts when it scans your content, so changing the li
 
 SEO Pro also refuses to request any link, or follow any redirect, that resolves to a private or reserved IP address. These links are listed as broken with a "Private address" response.
 
-Checks run automatically using your server's scheduler (as long as the [scheduler](https://statamic.dev/scheduling) is configured), or you can trigger one manually:
+Checks run automatically every 15 minutes using your server's scheduler (as long as the [scheduler](https://statamic.dev/scheduling) is configured), or you can trigger one manually:
 
 ```
 php please seo-pro:check-broken-links
 ```
+
+Each run checks up to `batch_size` links, starting with the most overdue, so SEO Pro checks at most 400 links an hour by default. If your site has more links than that, increase the `batch_size` or choose a less frequent `frequency`.
 
 ### Notifications
 
