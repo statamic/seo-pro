@@ -187,4 +187,23 @@ return [
         'score_aria' => 'SEO score :score, view report',
     ],
 
+    'campaign_link' => [
+        'title' => 'Copy Campaign Link',
+        'share' => 'Share',
+        'parameters' => 'Parameters',
+        'source' => 'Source',
+        'source_placeholder' => 'e.g. newsletter, linkedin',
+        'medium' => 'Medium',
+        'medium_placeholder' => 'e.g. email, social, cpc',
+        'campaign' => 'Campaign',
+        'campaign_placeholder' => 'e.g. spring-sale',
+        'content' => 'Content',
+        'content_placeholder' => 'e.g. header-button',
+        'term' => 'Term',
+        'term_placeholder' => 'e.g. coffee beans',
+        'ref' => 'Ref',
+        'ref_placeholder' => 'e.g. statamic.com',
+        'hint' => 'Spaces become hyphens and everything is lowercased, so "Spring Sale" and "spring-sale" count as one campaign in analytics.',
+    ],
+
 ];

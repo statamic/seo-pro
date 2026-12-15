@@ -16,6 +16,7 @@ import RedirectSourceFieldtype from './components/fieldtypes/RedirectSourceField
 import OpeningHoursFieldtype from './components/fieldtypes/OpeningHoursFieldtype.vue';
 import SeoProWidget from './components/widgets/SeoProWidget.vue';
 import RecentErrorsWidget from './components/widgets/RecentErrorsWidget.vue';
+import CampaignLinkBuilder from './components/CampaignLinkBuilder.vue';
 
 Statamic.booting(() => {
     Statamic.$inertia.register('seo-pro::Index', Index);
@@ -38,6 +39,8 @@ Statamic.booting(() => {
 
     Statamic.$components.register('seo-pro-widget', SeoProWidget);
     Statamic.$components.register('seo-pro-recent-errors-widget', RecentErrorsWidget);
+
+    Statamic.$components.register('seo-pro-campaign-link-builder', CampaignLinkBuilder);
 
     Statamic.$conditions.add('showSeoProPreviews', ({ values, container }) => {
         if (container?.hiddenFields?.value?.seo?.hidden) {

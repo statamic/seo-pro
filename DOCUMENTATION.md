@@ -60,6 +60,23 @@ It's better to configure your collections and taxonomies to dynamically pull fro
 
 > Values configured here will be saved into the `seo` array in the item's front-matter.
 
+### Campaign Links
+
+When sharing an entry or term in a newsletter, social post or ad, you can tag the link with UTM parameters so your analytics tool knows where visitors came from. Pick "Copy Campaign Link" from the actions menu at the top of the item's publish page, fill in any of the parameters, then copy the link.
+
+| Parameter | Query string   |
+| --------- | -------------- |
+| Source    | `utm_source`   |
+| Medium    | `utm_medium`   |
+| Campaign  | `utm_campaign` |
+| Content   | `utm_content`  |
+| Term      | `utm_term`     |
+| Ref       | `ref`          |
+
+Empty parameters are left out. Values are lowercased and spaces become hyphens, so "Spring Sale" and "spring-sale" count as the same campaign.
+
+The link is built from the item's saved URL, so the action only shows for items that have a URL, and not when SEO is disabled for the section. Since the canonical URL defaults to the item's URL without a query string, tagged links won't be treated as duplicate pages by search engines.
+
 ### Assets
 
 If you wish to use assets in your meta, you can [publish the SEO Pro config](#advanced-configuration) and specify an asset container, as well as a folder and glide preset to be used.
