@@ -106,6 +106,7 @@ class CheckBrokenLinksCommandTest extends TestCase
     #[Test]
     public function it_sends_a_digest_of_broken_links_to_recipients()
     {
+        Http::fake(['*' => Http::response(status: 404)]);
         Notification::fake();
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
@@ -127,6 +128,7 @@ class CheckBrokenLinksCommandTest extends TestCase
     #[Test]
     public function it_waits_a_day_before_notifying_about_a_broken_link()
     {
+        Http::fake(['*' => Http::response(status: 404)]);
         Notification::fake();
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
@@ -164,6 +166,7 @@ class CheckBrokenLinksCommandTest extends TestCase
     #[Test]
     public function it_only_notifies_about_a_broken_link_once()
     {
+        Http::fake(['*' => Http::response(status: 404)]);
         Notification::fake();
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
@@ -223,6 +226,7 @@ class CheckBrokenLinksCommandTest extends TestCase
     #[Test]
     public function it_does_not_send_a_digest_without_recipients()
     {
+        Http::fake(['*' => Http::response(status: 404)]);
         Notification::fake();
 
         Facades\ExternalLink::make()
