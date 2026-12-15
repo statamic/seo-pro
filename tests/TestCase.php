@@ -10,9 +10,9 @@ use SebastianBergmann\Comparator\ComparisonFailure;
 use Statamic\Facades\Site;
 use Statamic\Facades\URL;
 use Statamic\Facades\YAML;
-use Statamic\SeoPro\BrokenLinks\HostResolver;
 use Statamic\SeoPro\ServiceProvider;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
+use Statamic\SeoPro\Support\HostResolver;
 use Statamic\Testing\AddonTestCase;
 use Tests\BrokenLinks\Fixtures\FakeHostResolver;
 

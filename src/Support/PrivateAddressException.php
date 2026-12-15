@@ -1,6 +1,6 @@
 <?php
 
-namespace Statamic\SeoPro\BrokenLinks;
+namespace Statamic\SeoPro\Support;
 
 use GuzzleHttp\Exception\ConnectException;
 use Psr\Http\Message\RequestInterface;

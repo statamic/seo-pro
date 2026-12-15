@@ -1,6 +1,6 @@
 <?php
 
-namespace Statamic\SeoPro\BrokenLinks;
+namespace Statamic\SeoPro\Support;
 
 use Closure;
 use GuzzleHttp\Exception\ConnectException;

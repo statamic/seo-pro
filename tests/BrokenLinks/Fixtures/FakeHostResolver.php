@@ -2,7 +2,7 @@
 
 namespace Tests\BrokenLinks\Fixtures;
 
-use Statamic\SeoPro\BrokenLinks\HostResolver;
+use Statamic\SeoPro\Support\HostResolver;
 
 class FakeHostResolver extends HostResolver
 {
