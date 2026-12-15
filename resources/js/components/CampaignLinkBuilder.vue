@@ -1,5 +1,5 @@
 <script setup>
-import { Button, Description, Heading, Icon, Input, InputGroup, InputGroupPrepend } from '@statamic/cms/ui';
+import { Button, Description, Icon, Input, InputGroup, InputGroupPrepend, Label } from '@statamic/cms/ui';
 import { computed, reactive } from 'vue';
 
 const props = defineProps({ action: Object });
@@ -39,18 +39,16 @@ const copy = () => {
 
 <template>
     <div class="flex flex-col gap-6">
-        <div class="flex flex-col gap-2">
-            <Heading :text="__('seo-pro::messages.campaign_link.share')" />
-            <div
-                class="flex items-start gap-3 rounded-lg border border-gray-300 bg-gray-50 py-2 ps-3 pe-2 dark:border-gray-700 dark:bg-gray-900"
-            >
-                <div class="min-w-0 flex-1 self-center font-mono text-xs break-all" v-text="url" />
-                <Button v-if="canCopy" size="sm" icon="clipboard" :text="__('Copy')" class="shrink-0" @click="copy" />
-            </div>
+        <div
+            class="flex items-start gap-3 rounded-lg border border-gray-300 bg-gray-50 py-2 ps-3 pe-2 dark:border-gray-700 dark:bg-gray-900"
+        >
+            <div class="min-w-0 flex-1 self-center font-mono text-xs break-all" v-text="url" />
+            <Button v-if="canCopy" size="sm" icon="clipboard" :text="__('Copy')" class="shrink-0" @click="copy" />
         </div>
 
         <div class="flex flex-col gap-2">
-            <Heading :text="__('seo-pro::messages.campaign_link.parameters')" />
+            <Label :text="__('seo-pro::messages.campaign_link.parameters')" />
+            <Description :text="__('seo-pro::messages.campaign_link.instructions')" />
             <InputGroup v-for="{ handle, icon } in parameters" :key="handle">
                 <InputGroupPrepend class="w-32 shrink-0 justify-start">
                     <label :for="`campaign-link-${handle}`" class="flex items-center gap-2">
@@ -66,7 +64,6 @@ const copy = () => {
                     autocomplete="off"
                 />
             </InputGroup>
-            <Description :text="__('seo-pro::messages.campaign_link.hint')" />
         </div>
     </div>
 </template>

@@ -189,7 +189,6 @@ return [
 
     'campaign_link' => [
         'title' => 'Copy Campaign Link',
-        'share' => 'Share',
         'parameters' => 'Parameters',
         'source' => 'Source',
         'source_placeholder' => 'e.g. newsletter, linkedin',
@@ -203,7 +202,7 @@ return [
         'term_placeholder' => 'e.g. coffee beans',
         'ref' => 'Ref',
         'ref_placeholder' => 'e.g. statamic.com',
-        'hint' => 'Spaces become hyphens and everything is lowercased, so "Spring Sale" and "spring-sale" count as one campaign in analytics.',
+        'instructions' => 'Fill in the parameters you need, then copy the link. Your analytics tool will show where visitors came from.',
     ],
 
 ];
