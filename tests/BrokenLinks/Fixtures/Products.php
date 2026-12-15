@@ -16,6 +16,12 @@ class Products extends ReferenceType
         return self::$products;
     }
 
+    public function find(Reference $reference): mixed
+    {
+        return collect(self::$products)->firstWhere('id', $reference->id)
+            ?? ['id' => $reference->id];
+    }
+
     public function id($product): string
     {
         return $product['id'];
@@ -26,13 +32,13 @@ class Products extends ReferenceType
         return $product;
     }
 
-    public function title(Reference $reference): ?string
+    public function title($product): ?string
     {
-        return "Product {$reference->id}";
+        return "Product {$product['id']}";
     }
 
-    public function editUrl(Reference $reference): ?string
+    public function editUrl($product): ?string
     {
-        return "/cp/products/{$reference->id}/{$reference->site}";
+        return "/cp/products/{$product['id']}";
     }
 }

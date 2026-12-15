@@ -568,6 +568,11 @@ class Products extends ReferenceType
         return Product::lazy();
     }
 
+    public function find(Reference $reference): ?Product
+    {
+        return Product::find($reference->id);
+    }
+
     public function id($product): string
     {
         return $product->id;
@@ -578,19 +583,19 @@ class Products extends ReferenceType
         return $product->toArray();
     }
 
-    public function title(Reference $reference): ?string
+    public function title($product): ?string
     {
-        return Product::find($reference->id)?->name;
+        return $product->name;
     }
 
-    public function editUrl(Reference $reference): ?string
+    public function editUrl($product): ?string
     {
-        return auth()->user()->can('edit products') ? route('products.edit', $reference->id) : null;
+        return auth()->user()->can('edit', $product) ? route('products.edit', $product) : null;
     }
 }
 ```
 
-The `items` method returns everything that should be scanned when you run `php please seo-pro:scan-broken-links`. The `title` and `editUrl` methods are used in the Broken Links listing and email. Return `null` from `editUrl` when the current user isn't authorized to edit it.
+The `items` method returns everything that should be scanned when you run `php please seo-pro:scan-broken-links`. The `find` method looks up the item a link was found in, which SEO Pro then passes to `title` and `editUrl` for the Broken Links listing and email. Return `null` from `editUrl` when the current user isn't authorized to edit it.
 
 On multi-site installs, you may also define a `site` method that returns the site an item belongs to. Otherwise, the default site is used.
 

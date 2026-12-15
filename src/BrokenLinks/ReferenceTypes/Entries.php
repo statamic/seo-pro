@@ -17,6 +17,11 @@ class Entries extends ReferenceType
         return Entry::query()->lazy();
     }
 
+    public function find(Reference $reference): mixed
+    {
+        return Entry::find($reference->id);
+    }
+
     public function id($entry): string
     {
         return $entry->id();
@@ -37,15 +42,13 @@ class Entries extends ReferenceType
         return $entry->blueprint();
     }
 
-    public function title(Reference $reference): ?string
+    public function title($entry): ?string
     {
-        return Entry::find($reference->id)?->value('title');
+        return $entry->value('title');
     }
 
-    public function editUrl(Reference $reference): ?string
+    public function editUrl($entry): ?string
     {
-        $entry = Entry::find($reference->id);
-
-        return $entry && User::current()->can('edit', $entry) ? $entry->editUrl() : null;
+        return User::current()->can('edit', $entry) ? $entry->editUrl() : null;
     }
 }

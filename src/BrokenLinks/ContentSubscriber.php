@@ -45,12 +45,13 @@ class ContentSubscriber
     {
         $term = $event->term;
         $originalSlug = $term->getOriginal('slug');
+        $slugChanged = $originalSlug !== null && $originalSlug !== $term->slug();
 
         foreach ($term->localizations() as $localization) {
             Terms::scan($localization);
 
-            if ($originalSlug !== null && $originalSlug !== $term->slug()) {
-                ContentScanner::removeReferences('term', $term->taxonomyHandle().'::'.$originalSlug, $localization->locale());
+            if ($slugChanged) {
+                ContentScanner::removeReferences(Terms::handle(), $term->taxonomyHandle().'::'.$originalSlug, $localization->locale());
             }
         }
     }

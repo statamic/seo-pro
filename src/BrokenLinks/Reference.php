@@ -34,17 +34,19 @@ class Reference
         return $this->key() === $reference->key();
     }
 
-    public function title(): ?string
+    public function type(): ?ReferenceType
     {
-        return app(ReferenceTypes::class)
-            ->find($this->type)
-            ?->title($this);
+        return app(ReferenceTypes::class)->find($this->type);
     }
 
-    public function editUrl(): ?string
+    public function title(): ?string
     {
-        return app(ReferenceTypes::class)
-            ->find($this->type)
-            ?->editUrl($this);
+        $type = $this->type();
+
+        if (! $type || ! $item = $type->find($this)) {
+            return null;
+        }
+
+        return $type->title($item);
     }
 }

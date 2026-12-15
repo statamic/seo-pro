@@ -3,6 +3,7 @@
 namespace Statamic\SeoPro\BrokenLinks;
 
 use Exception;
+use Statamic\Facades\Site;
 use Statamic\Fields\Blueprint;
 
 abstract class ReferenceType
@@ -25,25 +26,41 @@ abstract class ReferenceType
 
     public static function scan($item): void
     {
+        if (! config('statamic.seo-pro.broken_links.enabled', false)) {
+            return;
+        }
+
         $type = app(static::class);
+        $reference = $type->reference($item);
 
         ContentScanner::scan(
-            type: static::handle(),
-            id: $type->id($item),
+            type: $reference->type,
+            id: $reference->id,
             values: $type->values($item),
-            site: $type->site($item),
+            site: $reference->site,
             blueprint: $type->blueprint($item),
         );
     }
 
     public static function removeReferences($item): void
     {
-        $type = app(static::class);
+        $reference = app(static::class)->reference($item);
 
-        ContentScanner::removeReferences(static::handle(), $type->id($item), $type->site($item));
+        ContentScanner::removeReferences($reference->type, $reference->id, $reference->site);
+    }
+
+    public function reference($item): Reference
+    {
+        return new Reference(
+            type: static::handle(),
+            id: $this->id($item),
+            site: $this->site($item) ?? Site::default()->handle(),
+        );
     }
 
     abstract public function items(): iterable;
+
+    abstract public function find(Reference $reference): mixed;
 
     abstract public function id($item): string;
 
@@ -59,7 +76,7 @@ abstract class ReferenceType
         return null;
     }
 
-    abstract public function title(Reference $reference): ?string;
+    abstract public function title($item): ?string;
 
-    abstract public function editUrl(Reference $reference): ?string;
+    abstract public function editUrl($item): ?string;
 }

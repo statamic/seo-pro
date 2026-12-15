@@ -23,6 +23,11 @@ class GlobalSets extends ReferenceType
         }
     }
 
+    public function find(Reference $reference): mixed
+    {
+        return GlobalSet::find($reference->id)?->in($reference->site);
+    }
+
     public function id($variables): string
     {
         return $variables->handle();
@@ -43,15 +48,13 @@ class GlobalSets extends ReferenceType
         return $variables->blueprint();
     }
 
-    public function title(Reference $reference): ?string
+    public function title($variables): ?string
     {
-        return GlobalSet::find($reference->id)?->in($reference->site)?->title();
+        return $variables->title();
     }
 
-    public function editUrl(Reference $reference): ?string
+    public function editUrl($variables): ?string
     {
-        $variables = GlobalSet::find($reference->id)?->in($reference->site);
-
-        return $variables && User::current()->can('edit', $variables) ? $variables->editUrl() : null;
+        return User::current()->can('edit', $variables) ? $variables->editUrl() : null;
     }
 }

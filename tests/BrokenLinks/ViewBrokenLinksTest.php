@@ -278,7 +278,7 @@ class ViewBrokenLinksTest extends TestCase
             ->assertOk();
 
         $this->assertEquals([
-            ['title' => 'Product 123', 'edit_url' => '/cp/products/123/default'],
+            ['title' => 'Product 123', 'edit_url' => '/cp/products/123'],
         ], $response->json('data.0.references'));
     }
 

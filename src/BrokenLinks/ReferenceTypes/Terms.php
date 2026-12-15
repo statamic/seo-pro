@@ -25,6 +25,11 @@ class Terms extends ReferenceType
         }
     }
 
+    public function find(Reference $reference): mixed
+    {
+        return Term::find($reference->id)?->in($reference->site);
+    }
+
     public function id($term): string
     {
         return $term->id();
@@ -45,15 +50,13 @@ class Terms extends ReferenceType
         return $term->blueprint();
     }
 
-    public function title(Reference $reference): ?string
+    public function title($term): ?string
     {
-        return Term::find($reference->id)?->in($reference->site)?->title();
+        return $term->title();
     }
 
-    public function editUrl(Reference $reference): ?string
+    public function editUrl($term): ?string
     {
-        $term = Term::find($reference->id)?->in($reference->site);
-
-        return $term && User::current()->can('edit', $term) ? $term->editUrl() : null;
+        return User::current()->can('edit', $term) ? $term->editUrl() : null;
     }
 }

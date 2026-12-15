@@ -18,11 +18,20 @@ class ListedExternalLink extends JsonResource
             'response' => $link->response(),
             'checked_at' => $link->checkedAt(),
             'references' => $link->references()
-                ->map(fn (Reference $reference): array => [
-                    'title' => $reference->title(),
-                    'edit_url' => $reference->editUrl(),
-                ])
-                ->filter(fn (array $reference): bool => ! is_null($reference['edit_url']))
+                ->map(function (Reference $reference): ?array {
+                    $type = $reference->type();
+
+                    if (! $type || ! $item = $type->find($reference)) {
+                        return null;
+                    }
+
+                    if (! $editUrl = $type->editUrl($item)) {
+                        return null;
+                    }
+
+                    return ['title' => $type->title($item), 'edit_url' => $editUrl];
+                })
+                ->filter()
                 ->values()
                 ->all(),
         ];
