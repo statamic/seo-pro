@@ -5,6 +5,7 @@ namespace Statamic\SeoPro\Support;
 use GuzzleHttp\Exception\ConnectException;
 use Psr\Http\Message\RequestInterface;
 
+/** @internal */
 class PrivateAddressException extends ConnectException
 {
     public function __construct(RequestInterface $request, string $address)

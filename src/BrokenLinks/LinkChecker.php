@@ -8,7 +8,6 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Statamic\SeoPro\Facades;
-use Statamic\SeoPro\Support\PreventRequestsToPrivateAddresses;
 use Statamic\SeoPro\Support\PrivateAddressException;
 use Throwable;
 

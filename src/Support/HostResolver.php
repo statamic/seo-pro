@@ -2,6 +2,7 @@
 
 namespace Statamic\SeoPro\Support;
 
+/** @internal */
 class HostResolver
 {
     public function resolve(string $host): array

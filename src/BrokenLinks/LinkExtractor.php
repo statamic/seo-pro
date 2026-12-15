@@ -5,7 +5,6 @@ namespace Statamic\SeoPro\BrokenLinks;
 use Illuminate\Support\Collection;
 use Statamic\Facades\URL;
 use Statamic\Fields\Blueprint;
-use Statamic\SeoPro\Support\PreventRequestsToPrivateAddresses;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
 use Symfony\Component\HttpFoundation\IpUtils;

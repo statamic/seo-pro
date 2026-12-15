@@ -1,17 +1,20 @@
 <?php
 
-namespace Statamic\SeoPro\Support;
+namespace Statamic\SeoPro\BrokenLinks;
 
 use Closure;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use Psr\Http\Message\RequestInterface;
+use Statamic\SeoPro\Support\HostResolver;
+use Statamic\SeoPro\Support\PrivateAddressException;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 class PreventRequestsToPrivateAddresses
 {
-    public const PRIVATE_RANGES = [
+    /** @internal */
+    public const array PRIVATE_RANGES = [
         '0.0.0.0/8',
         '10.0.0.0/8',
         '100.64.0.0/10',
