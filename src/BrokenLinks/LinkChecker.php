@@ -63,7 +63,7 @@ class LinkChecker
         }
 
         if ($response instanceof Response) {
-            $ok = $response->successful() || $response->redirect();
+            $ok = $response->successful();
             $externalLink->statusCode($response->status());
             $externalLink->error(null);
         } else {

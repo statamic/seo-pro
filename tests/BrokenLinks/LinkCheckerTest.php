@@ -37,6 +37,21 @@ class LinkCheckerTest extends TestCase
     }
 
     #[Test]
+    public function it_marks_a_link_as_broken_when_it_redirects_in_a_loop()
+    {
+        Http::fake(['*' => Http::response(status: 301, headers: ['Location' => 'https://example.com/loop'])]);
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/loop')
+            ->save();
+
+        app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
+
+        $this->assertNotNull(Facades\ExternalLink::find('abc')->brokenSince());
+    }
+
+    #[Test]
     public function it_clears_when_a_link_broke_once_it_recovers()
     {
         Http::fake(['*' => Http::response()]);
