@@ -5,7 +5,6 @@ namespace Statamic\SeoPro\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Notification;
 use Statamic\Console\RunsInPlease;
-use Statamic\SeoPro\BrokenLinks\ExternalLink;
 use Statamic\SeoPro\BrokenLinks\LinkChecker;
 use Statamic\SeoPro\Facades;
 use Statamic\SeoPro\Notifications\BrokenLinksDigest;
@@ -61,6 +60,10 @@ class CheckBrokenLinksCommand extends Command
 
         Notification::route('mail', $recipients)->notify(new BrokenLinksDigest($links));
 
-        $links->each(fn (ExternalLink $link): bool => $link->notifiedAt(now())->save());
+        foreach ($links as $link) {
+            $link
+                ->notifiedAt(now())
+                ->save();
+        }
     }
 }

@@ -3,7 +3,6 @@
 namespace Statamic\SeoPro\BrokenLinks;
 
 use Carbon\CarbonInterval;
-use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
@@ -15,79 +14,80 @@ class LinkChecker
 {
     public function check(Collection $links): void
     {
-        $timeout = config('statamic.seo-pro.broken_links.check.timeout', 10);
         $concurrency = max(1, (int) config('statamic.seo-pro.broken_links.check.concurrency', 10));
-        $userAgent = config('statamic.seo-pro.broken_links.check.user_agent', 'Mozilla/5.0 (compatible; SeoProLinkChecker/1.0; +https://statamic.com)');
 
-        $links->chunk($concurrency)->each(function (Collection $chunk) use ($timeout, $userAgent): void {
-            $results = $this->request($chunk, 'head', $timeout, $userAgent);
+        foreach ($links->chunk($concurrency) as $chunk) {
+            $responses = $this->request($chunk, 'head');
 
-            $needsRetry = $chunk->filter(fn (ExternalLink $link): bool => $this->shouldRetryWithGet($results[(string) $link->id()] ?? null))->values();
+            $retries = $chunk->filter(function (ExternalLink $link) use ($responses): bool {
+                $response = $responses[$link->id()];
 
-            if ($needsRetry->isNotEmpty()) {
-                $results = $results->replace($this->request($needsRetry, 'get', $timeout, $userAgent));
+                return $response instanceof Response && in_array($response->status(), [403, 405, 501]);
+            });
+
+            if ($retries->isNotEmpty()) {
+                $responses = $responses->replace($this->request($retries, 'get'));
             }
 
-            foreach ($chunk as $link) {
-                $this->applyResult($link, $results[(string) $link->id()] ?? null);
+            foreach ($responses as $id => $response) {
+                $this->recordCheck($id, $response);
             }
-        });
+        }
     }
 
-    private function request(Collection $links, string $method, int $timeout, string $userAgent): Collection
+    private function request(Collection $links, string $method): Collection
     {
-        $responses = Http::pool(function (Pool $pool) use ($links, $method, $timeout, $userAgent): array {
-            return $links->map(function (ExternalLink $link) use ($pool, $method, $timeout, $userAgent): PromiseInterface {
-                return $pool->as((string) $link->id())
-                    ->withHeaders(['User-Agent' => $userAgent])
+        $timeout = config('statamic.seo-pro.broken_links.check.timeout', 10);
+        $userAgent = config('statamic.seo-pro.broken_links.check.user_agent', 'Mozilla/5.0 (compatible; SeoProLinkChecker/1.0; +https://statamic.com)');
+
+        $responses = Http::pool(function (Pool $pool) use ($links, $method, $timeout, $userAgent): void {
+            foreach ($links as $link) {
+                $pool
+                    ->as($link->id())
+                    ->withUserAgent($userAgent)
                     ->timeout($timeout)
                     ->connectTimeout(min($timeout, 5))
                     ->withOptions(['allow_redirects' => ['max' => 5]])
                     ->{$method}($link->url());
-            })->all();
+            }
         });
 
         return collect($responses);
     }
 
-    private function shouldRetryWithGet($response): bool
+    private function recordCheck(string|int $id, Response|Throwable $response): void
     {
-        return $response instanceof Response && in_array($response->status(), [403, 405, 501]);
-    }
-
-    private function applyResult(ExternalLink $link, $response): void
-    {
-        if (! $link = Facades\ExternalLink::find($link->id())) {
+        if (! $externalLink = Facades\ExternalLink::find($id)) {
             return;
         }
 
         if ($response instanceof Response) {
-            $ok = $response->status() >= 200 && $response->status() < 400;
-            $link->statusCode($response->status());
-            $link->error(null);
+            $ok = $response->successful() || $response->redirect();
+            $externalLink->statusCode($response->status());
+            $externalLink->error(null);
         } else {
             $ok = false;
-            $link->statusCode(null);
-            $link->error($this->errorFor($response));
+            $externalLink->statusCode(null);
+            $externalLink->error($this->errorFor($response));
         }
 
-        $link->checkedAt(now());
-        $link->nextCheckAt(now()->add($this->frequencyInterval()));
+        $externalLink->checkedAt(now());
+        $externalLink->nextCheckAt(now()->add($this->frequencyInterval()));
 
         if ($ok) {
-            $link->brokenSince(null)->notifiedAt(null);
-        } elseif (! $link->brokenSince()) {
-            $link->brokenSince(now());
+            $externalLink
+                ->brokenSince(null)
+                ->notifiedAt(null);
+        } elseif (! $externalLink->brokenSince()) {
+            $externalLink->brokenSince(now());
         }
 
-        $link->save();
+        $externalLink->save();
     }
 
-    private function errorFor($response): string
+    private function errorFor(Throwable $exception): string
     {
-        $message = $response instanceof Throwable ? $response->getMessage() : '';
-
-        preg_match('/cURL error (\d+)/', $message, $matches);
+        preg_match('/cURL error (\d+)/', $exception->getMessage(), $matches);
 
         return match ((int) ($matches[1] ?? 0)) {
             6 => 'host_not_found',

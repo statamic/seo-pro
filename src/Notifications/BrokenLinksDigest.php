@@ -21,11 +21,11 @@ class BrokenLinksDigest extends Notification
 
     public function toMail($notifiable): MailMessage
     {
-        $count = $this->links->count();
+        $linkCount = $this->links->count();
 
         $message = (new MailMessage)
-            ->subject(trans_choice('seo-pro::messages.broken_links_notification_subject', $count, ['count' => $count]))
-            ->line(trans_choice('seo-pro::messages.broken_links_notification_body', $count, ['count' => $count]));
+            ->subject(trans_choice('seo-pro::messages.broken_links_notification_subject', $linkCount, ['count' => $linkCount]))
+            ->line(trans_choice('seo-pro::messages.broken_links_notification_body', $linkCount, ['count' => $linkCount]));
 
         foreach ($this->links as $link) {
             $message->line($link->url().' — '.$link->response());

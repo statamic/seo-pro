@@ -20,7 +20,11 @@ class LinkCheckerTest extends TestCase
     #[Test]
     public function it_does_not_bring_back_a_link_that_was_deleted_while_being_checked()
     {
-        $link = tap(Facades\ExternalLink::make()->id('abc')->url('https://example.com/removed'))->save();
+        $link = Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/removed');
+
+        $link->save();
 
         Http::fake(['*' => function () use ($link) {
             $link->delete();
@@ -36,12 +40,18 @@ class LinkCheckerTest extends TestCase
     #[Test]
     public function it_keeps_references_added_while_a_link_was_being_checked()
     {
-        $link = tap(Facades\ExternalLink::make()->id('abc')->url('https://example.com/page'))->save();
+        $link = Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/page');
+
+        $link->save();
 
         Http::fake(['*' => function () {
-            Facades\ExternalLink::find('abc')->references([
-                new Reference(type: 'entry', id: '1', site: 'default'),
-            ])->save();
+            Facades\ExternalLink::find('abc')
+                ->references([
+                    new Reference(type: 'entry', id: '1', site: 'default'),
+                ])
+                ->save();
 
             return Http::response();
         }]);
@@ -57,7 +67,10 @@ class LinkCheckerTest extends TestCase
     {
         Http::fake(['*' => Http::response(status: 404)]);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->save();
 
         $this->travelTo('2026-09-01 12:00:00');
         app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
@@ -89,7 +102,10 @@ class LinkCheckerTest extends TestCase
     {
         Http::fake(['*' => Http::response(status: 404)]);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->save();
 
         app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
 
@@ -102,7 +118,10 @@ class LinkCheckerTest extends TestCase
     {
         Http::fake(['*' => fn ($request) => Create::rejectionFor(new ConnectException($error, $request->toPsrRequest()))]);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->save();
 
         app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
 
@@ -115,7 +134,10 @@ class LinkCheckerTest extends TestCase
     {
         Http::fake(fn ($request) => $request->method() === 'HEAD' ? Http::response(status: 405) : Http::response());
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/page')->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/page')
+            ->save();
 
         app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
 
@@ -134,7 +156,10 @@ class LinkCheckerTest extends TestCase
             return Create::rejectionFor(new ConnectException('cURL error 6: Could not resolve host', $request->toPsrRequest()));
         }]);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->save();
 
         app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
 

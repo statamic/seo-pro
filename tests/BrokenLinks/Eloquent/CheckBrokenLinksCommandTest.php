@@ -38,7 +38,8 @@ class CheckBrokenLinksCommandTest extends TestCase
         $older = $this->createLink('https://example.com/older', now()->subHour());
         $later = $this->createLink('https://example.com/later', now()->addHour());
 
-        $this->artisan('statamic:seo-pro:check-broken-links')->expectsOutputToContain('Checked 2 link(s).');
+        $this->artisan('statamic:seo-pro:check-broken-links')
+            ->expectsOutputToContain('Checked 2 link(s).');
 
         $this->assertNotNull(Facades\ExternalLink::find($oldest->id())->checkedAt());
         $this->assertNotNull(Facades\ExternalLink::find($older->id())->checkedAt());
@@ -57,7 +58,8 @@ class CheckBrokenLinksCommandTest extends TestCase
         $retry = $this->createLink('https://example.com/retry', now()->subHour());
         $gone = $this->createLink('https://example.com/gone', now()->subMinute());
 
-        $this->artisan('statamic:seo-pro:check-broken-links')->assertSuccessful();
+        $this->artisan('statamic:seo-pro:check-broken-links')
+            ->assertSuccessful();
 
         $this->assertSame(200, Facades\ExternalLink::find($retry->id())->statusCode());
         $this->assertSame(404, Facades\ExternalLink::find($gone->id())->statusCode());
@@ -65,6 +67,12 @@ class CheckBrokenLinksCommandTest extends TestCase
 
     private function createLink(string $url, $nextCheckAt): ExternalLink
     {
-        return tap(Facades\ExternalLink::make()->url($url)->nextCheckAt($nextCheckAt))->save();
+        $link = Facades\ExternalLink::make()
+            ->url($url)
+            ->nextCheckAt($nextCheckAt);
+
+        $link->save();
+
+        return $link;
     }
 }

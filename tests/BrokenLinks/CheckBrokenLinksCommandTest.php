@@ -38,7 +38,8 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         Stache::clear();
 
-        $this->artisan('statamic:seo-pro:check-broken-links')->expectsOutputToContain('Checked 1 link(s).');
+        $this->artisan('statamic:seo-pro:check-broken-links')
+            ->expectsOutputToContain('Checked 1 link(s).');
         $this->assertNotNull(Facades\ExternalLink::find('abc')->brokenSince());
     }
 
@@ -49,12 +50,32 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.check.batch_size', 2);
 
-        Facades\ExternalLink::make()->id('recent')->url('https://example.com/recent')->nextCheckAt(now()->subMinute())->save();
-        Facades\ExternalLink::make()->id('oldest')->url('https://example.com/oldest')->nextCheckAt(now()->subDay())->save();
-        Facades\ExternalLink::make()->id('older')->url('https://example.com/older')->nextCheckAt(now()->subHour())->save();
-        Facades\ExternalLink::make()->id('later')->url('https://example.com/later')->nextCheckAt(now()->addHour())->save();
+        Facades\ExternalLink::make()
+            ->id('recent')
+            ->url('https://example.com/recent')
+            ->nextCheckAt(now()->subMinute())
+            ->save();
 
-        $this->artisan('statamic:seo-pro:check-broken-links')->expectsOutputToContain('Checked 2 link(s).');
+        Facades\ExternalLink::make()
+            ->id('oldest')
+            ->url('https://example.com/oldest')
+            ->nextCheckAt(now()->subDay())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('older')
+            ->url('https://example.com/older')
+            ->nextCheckAt(now()->subHour())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('later')
+            ->url('https://example.com/later')
+            ->nextCheckAt(now()->addHour())
+            ->save();
+
+        $this->artisan('statamic:seo-pro:check-broken-links')
+            ->expectsOutputToContain('Checked 2 link(s).');
 
         $this->assertNotNull(Facades\ExternalLink::find('oldest')->checkedAt());
         $this->assertNotNull(Facades\ExternalLink::find('older')->checkedAt());
@@ -69,7 +90,11 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.enabled', false);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/page')->nextCheckAt(now()->subHour())->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/page')
+            ->nextCheckAt(now()->subHour())
+            ->save();
 
         $this->artisan('statamic:seo-pro:check-broken-links')
             ->expectsOutputToContain('Broken link checking is disabled.')
@@ -85,7 +110,11 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now()->subDays(2))->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now()->subDays(2))
+            ->save();
 
         $this->artisan('statamic:seo-pro:check-broken-links');
 
@@ -102,7 +131,11 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/flaky')->brokenSince(now()->subHour())->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/flaky')
+            ->brokenSince(now()->subHour())
+            ->save();
 
         $this->artisan('statamic:seo-pro:check-broken-links');
 
@@ -116,7 +149,12 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/fine')->checkedAt(now())->nextCheckAt(now()->addHour())->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/fine')
+            ->checkedAt(now())
+            ->nextCheckAt(now()->addHour())
+            ->save();
 
         $this->artisan('statamic:seo-pro:check-broken-links');
 
@@ -130,7 +168,11 @@ class CheckBrokenLinksCommandTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.notifications.recipients', ['duncan@example.com']);
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now()->subDays(2))->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now()->subDays(2))
+            ->save();
 
         $this->artisan('statamic:seo-pro:check-broken-links');
         $this->artisan('statamic:seo-pro:check-broken-links');
@@ -141,10 +183,22 @@ class CheckBrokenLinksCommandTest extends TestCase
     #[Test]
     public function the_digest_lists_each_broken_link_and_where_it_was_found()
     {
-        Collection::make('pages')->save();
+        Collection::make('pages')
+            ->save();
 
-        $home = tap(Entry::make()->collection('pages')->slug('home')->data(['title' => 'Home']))->save();
-        $about = tap(Entry::make()->collection('pages')->slug('about')->data(['title' => 'About']))->save();
+        $home = Entry::make()
+            ->collection('pages')
+            ->slug('home')
+            ->data(['title' => 'Home']);
+
+        $home->save();
+
+        $about = Entry::make()
+            ->collection('pages')
+            ->slug('about')
+            ->data(['title' => 'About']);
+
+        $about->save();
 
         $link = Facades\ExternalLink::make()
             ->url('https://example.com/broken')
@@ -171,7 +225,11 @@ class CheckBrokenLinksCommandTest extends TestCase
     {
         Notification::fake();
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now()->subDays(2))->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now()->subDays(2))
+            ->save();
 
         $this->artisan('statamic:seo-pro:check-broken-links');
 
