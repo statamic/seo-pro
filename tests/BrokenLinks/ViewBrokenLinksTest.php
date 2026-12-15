@@ -2,6 +2,7 @@
 
 namespace Tests\BrokenLinks;
 
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -279,6 +280,58 @@ class ViewBrokenLinksTest extends TestCase
             ->actingAs(User::make()->assignRole('test')->save())
             ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
             ->assertOk();
+    }
+
+    #[Test]
+    public function only_links_in_authorized_sites_are_rechecked()
+    {
+        $this->setSites();
+
+        Http::fake(['*' => Http::response()]);
+
+        Facades\ExternalLink::make()->id('english')->site('default')->url('https://example.com/english')->save();
+        Facades\ExternalLink::make()->id('french')->site('fr')->url('https://example.com/french')->save();
+
+        Role::make('test')
+            ->addPermission('access cp')
+            ->addPermission('view seo broken links')
+            ->addPermission('access fr site')
+            ->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
+            ->assertOk();
+
+        $this->assertNull(Facades\ExternalLink::find('english')->checkedAt());
+        $this->assertNotNull(Facades\ExternalLink::find('french')->checkedAt());
+    }
+
+    #[Test]
+    public function a_link_cannot_be_rechecked_by_a_user_without_access_to_its_site()
+    {
+        $this->setSites();
+
+        Queue::fake();
+
+        Facades\ExternalLink::make()->id('english')->site('default')->url('https://example.com/english')->save();
+
+        Role::make('test')
+            ->addPermission('access cp')
+            ->addPermission('view seo broken links')
+            ->addPermission('access fr site')
+            ->save();
+
+        $this
+            ->actingAs(User::make()->assignRole('test')->save())
+            ->postJson(cp_route('seo-pro.broken-links.actions.run'), [
+                'action' => 'recheck_link',
+                'selections' => ['english'],
+                'values' => [],
+            ])
+            ->assertForbidden();
+
+        Queue::assertNotPushed(CheckExternalLinks::class);
     }
 
     #[Test]

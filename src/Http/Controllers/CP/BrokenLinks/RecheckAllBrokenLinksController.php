@@ -3,6 +3,7 @@
 namespace Statamic\SeoPro\Http\Controllers\CP\BrokenLinks;
 
 use Illuminate\Support\Collection;
+use Statamic\Facades\Site;
 use Statamic\Http\Controllers\CP\CpController;
 use Statamic\SeoPro\BrokenLinks\CheckExternalLinks;
 use Statamic\SeoPro\BrokenLinks\ExternalLink;
@@ -14,7 +15,13 @@ class RecheckAllBrokenLinksController extends CpController
     {
         $this->authorize('index', ExternalLink::class);
 
-        Facades\ExternalLink::query()
+        $query = Facades\ExternalLink::query();
+
+        if (Site::multiEnabled()) {
+            $query->whereIn('site', Site::authorized()->map->handle()->all());
+        }
+
+        $query
             ->get()
             ->map->id()
             ->chunk(config('statamic.seo-pro.broken_links.check.batch_size', 100))

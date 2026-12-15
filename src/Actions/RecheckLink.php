@@ -3,6 +3,7 @@
 namespace Statamic\SeoPro\Actions;
 
 use Statamic\Actions\Action;
+use Statamic\Facades\Site;
 use Statamic\SeoPro\BrokenLinks\CheckExternalLinks;
 use Statamic\SeoPro\BrokenLinks\ExternalLink;
 
@@ -18,7 +19,8 @@ class RecheckLink extends Action
 
     public function authorize($user, $item): bool
     {
-        return $user->can('view seo broken links');
+        return $user->can('view seo broken links')
+            && $user->can('view', Site::get($item->site()));
     }
 
     public function buttonText()
