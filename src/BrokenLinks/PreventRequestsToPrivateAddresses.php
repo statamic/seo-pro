@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 
 class PreventRequestsToPrivateAddresses
 {
-    private const PRIVATE_RANGES = [
+    public const PRIVATE_RANGES = [
         '0.0.0.0/8',
         '10.0.0.0/8',
         '100.64.0.0/10',
@@ -63,8 +63,11 @@ class PreventRequestsToPrivateAddresses
                 }
             }
 
+            $request = $request->withUri($request->getUri()->withHost(
+                filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? "[{$host}]" : $host
+            ));
+
             if (! filter_var($host, FILTER_VALIDATE_IP)) {
-                $request = $request->withUri($request->getUri()->withHost($host));
                 $options['curl'][CURLOPT_RESOLVE] = [$this->pin($request, $addresses[0])];
             }
 

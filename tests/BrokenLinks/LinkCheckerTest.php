@@ -229,6 +229,21 @@ class LinkCheckerTest extends TestCase
         $this->assertNull(Facades\ExternalLink::find('abc')->brokenSince());
     }
 
+    #[Test]
+    public function it_checks_links_to_public_ipv6_addresses()
+    {
+        Http::fake();
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('http://[2606:4700::1111]:8080/')
+            ->save();
+
+        app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
+
+        $this->assertEquals('200 OK', Facades\ExternalLink::find('abc')->response());
+    }
+
     public static function privateAddressProvider(): array
     {
         return [

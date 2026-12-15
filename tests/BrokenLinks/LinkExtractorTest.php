@@ -125,6 +125,9 @@ class LinkExtractorTest extends TestCase
                 'http://redis:6379',
                 'http://printer.local',
                 'http://app.internal',
+                'http://100.64.0.1/',
+                'http://198.18.0.1/',
+                'http://[64:ff9b::a9fe:a9fe]/',
                 'https://example.com/page',
             ]),
         ]);

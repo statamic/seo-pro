@@ -7,6 +7,7 @@ use Statamic\Facades\URL;
 use Statamic\Fields\Blueprint;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class LinkExtractor
 {
@@ -81,7 +82,7 @@ class LinkExtractor
         $host = trim($host, '[]');
 
         if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return (bool) filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+            return ! IpUtils::checkIp($host, PreventRequestsToPrivateAddresses::PRIVATE_RANGES);
         }
 
         return str_contains($host, '.') && ! Str::endsWith($host, ['.local', '.localhost', '.internal']);
