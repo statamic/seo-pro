@@ -16,6 +16,8 @@ class PublishBrokenLinkMigrationsTest extends TestCase
     {
         parent::setUp();
 
+        $this->files->deleteDirectory(storage_path('statamic/seopro/external-links'));
+
         $this->deletePublishedMigrations();
     }
 

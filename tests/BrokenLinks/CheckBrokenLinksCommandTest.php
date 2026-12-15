@@ -16,6 +16,7 @@ use Tests\TestCase;
 
 class CheckBrokenLinksCommandTest extends TestCase
 {
+    use FakesHostResolution;
     use PreventsSavingStacheItemsToDisk;
 
     protected function getEnvironmentSetUp($app)

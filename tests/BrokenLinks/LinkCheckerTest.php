@@ -15,6 +15,7 @@ use Tests\TestCase;
 
 class LinkCheckerTest extends TestCase
 {
+    use FakesHostResolution;
     use PreventsSavingStacheItemsToDisk;
 
     #[Test]

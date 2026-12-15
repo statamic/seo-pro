@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\SeoPro\BrokenLinks\ExternalLink;
 use Statamic\SeoPro\Facades;
+use Tests\BrokenLinks\FakesHostResolution;
 use Tests\TestCase;
 
 class CheckBrokenLinksCommandTest extends TestCase
 {
+    use FakesHostResolution;
     use RefreshDatabase;
 
     protected function getEnvironmentSetUp($app)

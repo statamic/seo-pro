@@ -12,9 +12,7 @@ use Statamic\Facades\URL;
 use Statamic\Facades\YAML;
 use Statamic\SeoPro\ServiceProvider;
 use Statamic\SeoPro\SiteDefaults\SiteDefaults;
-use Statamic\SeoPro\Support\HostResolver;
 use Statamic\Testing\AddonTestCase;
-use Tests\BrokenLinks\Fixtures\FakeHostResolver;
 
 abstract class TestCase extends AddonTestCase
 {
@@ -27,10 +25,6 @@ abstract class TestCase extends AddonTestCase
         parent::setUp();
 
         $this->files = app(Filesystem::class);
-
-        $this->app->instance(HostResolver::class, new FakeHostResolver);
-
-        $this->files->deleteDirectory(storage_path('statamic/seopro/external-links'));
 
         $this->copyDirectoryFromFixture('content');
         $this->copyDirectoryFromFixture('assets');

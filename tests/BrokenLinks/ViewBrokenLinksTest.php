@@ -24,6 +24,7 @@ use Tests\TestCase;
 
 class ViewBrokenLinksTest extends TestCase
 {
+    use FakesHostResolution;
     use PreventsSavingStacheItemsToDisk;
 
     #[Test]
