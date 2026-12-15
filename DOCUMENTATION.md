@@ -565,7 +565,7 @@ class Products extends ReferenceType
 
     public function items(): iterable
     {
-        return Product::lazy();
+        return Product::query()->lazy();
     }
 
     public function find(Reference $reference): ?Product
@@ -595,7 +595,7 @@ class Products extends ReferenceType
 }
 ```
 
-The `items` method returns everything that should be scanned when you run `php please seo-pro:scan-broken-links`. The `find` method looks up the item a link was found in, which SEO Pro then passes to `title` and `editUrl` for the Broken Links listing and email. Return `null` from `editUrl` when the current user isn't authorized to edit it.
+The `items` method returns everything that should be scanned when you run `php please seo-pro:scan-broken-links`. The `find` method looks up the item a link was found in, which SEO Pro then passes to `title` and `editUrl`. The title is shown in the Broken Links listing and email, and the edit URL is used for the listing's edit action. Return `null` from `editUrl` when the current user isn't authorized to edit it.
 
 On multi-site installs, you may also define a `site` method that returns the site an item belongs to. Otherwise, the default site is used.
 
