@@ -18,6 +18,13 @@ class ExternalLinkRepositoryTest extends TestCase
 
     protected $repo;
 
+    protected function getPackageProviders($app): array
+    {
+        $app['config']->set('cache.serializable_classes', false);
+
+        return parent::getPackageProviders($app);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,7 +54,10 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function can_find_link_by_url()
     {
-        Facades\ExternalLink::make()->id('abc')->url('https://cool-runnings.com/old-page')->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://cool-runnings.com/old-page')
+            ->save();
 
         $this->assertEquals('abc', $this->repo->findByUrl('https://cool-runnings.com/old-page', 'default')->id());
         $this->assertNull($this->repo->findByUrl('https://cool-runnings.com/old-page', 'fr'));
@@ -75,7 +85,8 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function it_generates_a_uuid_when_saving_without_id()
     {
-        $link = Facades\ExternalLink::make()->url('https://cool-runnings.com/old-page');
+        $link = Facades\ExternalLink::make()
+            ->url('https://cool-runnings.com/old-page');
 
         $this->repo->save($link);
 
@@ -85,7 +96,8 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function can_save_link_with_a_long_url()
     {
-        $link = Facades\ExternalLink::make()->url('https://example.com/'.str_repeat('a', 300));
+        $link = Facades\ExternalLink::make()
+            ->url('https://example.com/'.str_repeat('a', 300));
 
         $this->repo->save($link);
 
@@ -95,6 +107,9 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function it_saves_and_retrieves_references()
     {
+        config()->set('statamic.stache.cache_store', 'file');
+        config()->set('cache.stores.file.path', $this->fakeStacheDirectory.'/cache');
+
         $link = Facades\ExternalLink::make()
             ->id('abc')
             ->url('https://cool-runnings.com/old-page')
@@ -129,7 +144,9 @@ class ExternalLinkRepositoryTest extends TestCase
             ])
             ->save();
 
-        $links = $this->repo->query()->whereJsonContains('references', (new Reference(type: 'entry', id: '1', site: 'en'))->key())->get();
+        $links = $this->repo->query()
+            ->whereJsonContains('references', (new Reference(type: 'entry', id: '1', site: 'en'))->key())
+            ->get();
 
         $this->assertEquals(['abc'], $links->map->id()->all());
     }

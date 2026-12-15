@@ -81,6 +81,7 @@ class ServiceProvider extends AddonServiceProvider
             ExternalLink::class,
             Page::class,
             Redirect::class,
+            Reference::class,
             Report::class,
         ]);
     }
