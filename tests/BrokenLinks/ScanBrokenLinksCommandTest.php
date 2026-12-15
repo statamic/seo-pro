@@ -20,28 +20,40 @@ class ScanBrokenLinksCommandTest extends TestCase
     #[Test]
     public function it_scans_entries_terms_and_global_sets_for_links()
     {
-        Blueprint::make('article')->setContents([
-            'fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-                ['handle' => 'body', 'field' => ['type' => 'textarea']],
-            ],
-        ])->setNamespace('collections.blog')->save();
+        Blueprint::make('article')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'title', 'field' => ['type' => 'text']],
+                    ['handle' => 'body', 'field' => ['type' => 'textarea']],
+                ],
+            ])
+            ->setNamespace('collections.blog')
+            ->save();
 
-        Blueprint::make('tag')->setContents([
-            'fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-                ['handle' => 'source', 'field' => ['type' => 'text']],
-            ],
-        ])->setNamespace('taxonomies.tags')->save();
+        Blueprint::make('tag')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'title', 'field' => ['type' => 'text']],
+                    ['handle' => 'source', 'field' => ['type' => 'text']],
+                ],
+            ])
+            ->setNamespace('taxonomies.tags')
+            ->save();
 
-        Blueprint::make('footer')->setContents([
-            'fields' => [
-                ['handle' => 'social_url', 'field' => ['type' => 'text']],
-            ],
-        ])->setNamespace('globals.footer')->save();
+        Blueprint::make('footer')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'social_url', 'field' => ['type' => 'text']],
+                ],
+            ])
+            ->setNamespace('globals.footer')
+            ->save();
 
-        Collection::make('blog')->save();
-        Taxonomy::make('tags')->save();
+        Collection::make('blog')
+            ->save();
+
+        Taxonomy::make('tags')
+            ->save();
 
         Entry::make()
             ->collection('blog')
@@ -56,7 +68,10 @@ class ScanBrokenLinksCommandTest extends TestCase
             ->data(['title' => 'News', 'source' => 'https://example.com/news'])
             ->save();
 
-        $globalSet = tap(GlobalSet::make('footer')->title('Footer'))->save();
+        $globalSet = GlobalSet::make('footer')
+            ->title('Footer');
+
+        $globalSet->save();
 
         $globalSet->makeLocalization('default')
             ->data(['social_url' => 'https://example.com/social'])
@@ -64,11 +79,14 @@ class ScanBrokenLinksCommandTest extends TestCase
 
         $this->assertCount(0, Facades\ExternalLink::all());
 
-        $this->artisan('statamic:seo-pro:scan-broken-links')->assertSuccessful();
+        $this->artisan('statamic:seo-pro:scan-broken-links')
+            ->assertSuccessful();
 
-        $this->assertEquals(
-            ['entry', 'global', 'term'],
-            Facades\ExternalLink::all()->flatMap->references()->pluck('type')->sort()->values()->all()
-        );
+        $types = Facades\ExternalLink::all()
+            ->flatMap->references()
+            ->pluck('type')
+            ->all();
+
+        $this->assertEqualsCanonicalizing(['entry', 'global', 'term'], $types);
     }
 }

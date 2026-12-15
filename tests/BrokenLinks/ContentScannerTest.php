@@ -42,9 +42,12 @@ class ContentScannerTest extends TestCase
             'body' => 'Voir https://example.com/page pour plus de détails.',
         ]);
 
-        $this->assertEquals(['en', 'fr'], Facades\ExternalLink::all()->map->site()->sort()->values()->all());
-        $this->assertEquals('1', Facades\ExternalLink::query()->where('site', 'en')->first()->references()->first()->id);
-        $this->assertEquals('1-fr', Facades\ExternalLink::query()->where('site', 'fr')->first()->references()->first()->id);
+        $links = Facades\ExternalLink::all()
+            ->keyBy->site();
+
+        $this->assertCount(2, $links);
+        $this->assertEquals('1', $links['en']->references()->sole()->id);
+        $this->assertEquals('1-fr', $links['fr']->references()->sole()->id);
     }
 
     #[Test]
@@ -93,13 +96,13 @@ class ContentScannerTest extends TestCase
     }
 
     #[Test]
-    public function it_removes_all_references_and_orphaned_links_when_an_item_is_forgotten()
+    public function it_deletes_orphaned_links_when_an_items_references_are_removed()
     {
         ContentScanner::scan(type: 'entry', id: '1', site: 'en', values: [
             'body' => 'https://example.com/gone',
         ]);
 
-        ContentScanner::forget(type: 'entry', id: '1', site: 'en');
+        ContentScanner::removeReferences(type: 'entry', id: '1', site: 'en');
 
         $this->assertCount(0, Facades\ExternalLink::all());
     }

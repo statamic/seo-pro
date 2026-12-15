@@ -12,7 +12,7 @@ use Statamic\Taxonomies\LocalizedTerm;
 
 class ContentSubscriber
 {
-    protected array $events = [
+    private array $events = [
         EntrySaved::class => 'handleEntrySaved',
         EntryDeleted::class => 'handleEntryDeleted',
         TermSaved::class => 'handleTermSaved',
@@ -41,7 +41,7 @@ class ContentSubscriber
 
     public function handleEntryDeleted(EntryDeleted $event): void
     {
-        ContentScanner::forget('entry', $event->entry->id(), $event->entry->locale());
+        ContentScanner::removeReferences('entry', $event->entry->id(), $event->entry->locale());
     }
 
     public function handleTermSaved(TermSaved $event): void
@@ -59,7 +59,7 @@ class ContentSubscriber
             );
 
             if ($originalSlug !== null && $originalSlug !== $term->slug()) {
-                ContentScanner::forget('term', $term->taxonomyHandle().'::'.$originalSlug, $localization->locale());
+                ContentScanner::removeReferences('term', $term->taxonomyHandle().'::'.$originalSlug, $localization->locale());
             }
         }
     }
@@ -67,7 +67,7 @@ class ContentSubscriber
     public function handleTermDeleted(TermDeleted $event): void
     {
         $event->term->localizations()->each(function (LocalizedTerm $term): void {
-            ContentScanner::forget('term', $term->id(), $term->locale());
+            ContentScanner::removeReferences('term', $term->id(), $term->locale());
         });
     }
 
@@ -84,6 +84,6 @@ class ContentSubscriber
 
     public function handleGlobalVariablesDeleted(GlobalVariablesDeleted $event): void
     {
-        ContentScanner::forget('global', $event->variables->handle(), $event->variables->locale());
+        ContentScanner::removeReferences('global', $event->variables->handle(), $event->variables->locale());
     }
 }

@@ -29,23 +29,29 @@ class ContentSubscriberTest extends TestCase
     #[Test]
     public function it_syncs_links_automatically_when_an_entry_is_saved_and_cleans_up_on_delete()
     {
-        Blueprint::make('article')->setContents([
-            'fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-                ['handle' => 'body', 'field' => ['type' => 'textarea']],
-            ],
-        ])->setNamespace('collections.blog')->save();
+        Blueprint::make('article')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'title', 'field' => ['type' => 'text']],
+                    ['handle' => 'body', 'field' => ['type' => 'textarea']],
+                ],
+            ])
+            ->setNamespace('collections.blog')
+            ->save();
 
-        Collection::make('blog')->save();
+        Collection::make('blog')
+            ->save();
 
-        $entry = tap(Entry::make()
+        $entry = Entry::make()
             ->collection('blog')
             ->blueprint('article')
             ->slug('hello-world')
             ->data([
                 'title' => 'Hello World',
                 'body' => 'Read more at https://example.com/hello',
-            ]))->save();
+            ]);
+
+        $entry->save();
 
         $this->assertCount(1, Facades\ExternalLink::all());
         $this->assertEquals('https://example.com/hello', Facades\ExternalLink::all()->first()->url());
@@ -59,14 +65,18 @@ class ContentSubscriberTest extends TestCase
     #[Test]
     public function it_syncs_links_automatically_when_a_term_is_saved()
     {
-        Blueprint::make('tag')->setContents([
-            'fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-                ['handle' => 'source', 'field' => ['type' => 'text']],
-            ],
-        ])->setNamespace('taxonomies.tags')->save();
+        Blueprint::make('tag')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'title', 'field' => ['type' => 'text']],
+                    ['handle' => 'source', 'field' => ['type' => 'text']],
+                ],
+            ])
+            ->setNamespace('taxonomies.tags')
+            ->save();
 
-        Taxonomy::make('tags')->save();
+        Taxonomy::make('tags')
+            ->save();
 
         Term::make()
             ->taxonomy('tags')
@@ -91,21 +101,27 @@ class ContentSubscriberTest extends TestCase
             'fr' => ['url' => 'http://test.fr', 'locale' => 'fr_FR'],
         ]);
 
-        Blueprint::make('tag')->setContents([
-            'fields' => [
-                ['handle' => 'title', 'field' => ['type' => 'text']],
-                ['handle' => 'source', 'field' => ['type' => 'text']],
-            ],
-        ])->setNamespace('taxonomies.tags')->save();
+        Blueprint::make('tag')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'title', 'field' => ['type' => 'text']],
+                    ['handle' => 'source', 'field' => ['type' => 'text']],
+                ],
+            ])
+            ->setNamespace('taxonomies.tags')
+            ->save();
 
-        Taxonomy::make('tags')->sites(['default', 'fr'])->save();
+        Taxonomy::make('tags')
+            ->sites(['default', 'fr'])
+            ->save();
 
-        $term = tap(Term::make()
+        $term = Term::make()
             ->taxonomy('tags')
             ->slug('news')
             ->dataForLocale('default', ['title' => 'News', 'source' => 'https://example.com/news'])
-            ->dataForLocale('fr', ['title' => 'Nouvelles', 'source' => 'https://example.fr/nouvelles']))
-            ->save();
+            ->dataForLocale('fr', ['title' => 'Nouvelles', 'source' => 'https://example.fr/nouvelles']);
+
+        $term->save();
 
         $references = Facades\ExternalLink::all()->flatMap->references();
 
@@ -115,7 +131,8 @@ class ContentSubscriberTest extends TestCase
 
         $linkIds = Facades\ExternalLink::all()->map->id()->all();
 
-        $term->slug('updates')->save();
+        $term->slug('updates')
+            ->save();
 
         $links = Facades\ExternalLink::all();
 
@@ -130,13 +147,19 @@ class ContentSubscriberTest extends TestCase
     #[Test]
     public function it_syncs_links_automatically_when_a_global_set_is_saved()
     {
-        $globalSet = tap(GlobalSet::make('footer')->title('Footer'))->save();
+        $globalSet = GlobalSet::make('footer')
+            ->title('Footer');
 
-        Blueprint::make('footer')->setContents([
-            'fields' => [
-                ['handle' => 'social_url', 'field' => ['type' => 'text']],
-            ],
-        ])->setNamespace('globals.footer')->save();
+        $globalSet->save();
+
+        Blueprint::make('footer')
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'social_url', 'field' => ['type' => 'text']],
+                ],
+            ])
+            ->setNamespace('globals.footer')
+            ->save();
 
         $globalSet->makeLocalization('en')
             ->data(['social_url' => 'https://example.com/social'])

@@ -17,24 +17,24 @@ class ScanBrokenLinksCommand extends Command
 
     protected $signature = 'statamic:seo-pro:scan-broken-links';
 
-    protected $description = 'Scan all entries, terms, and global sets for external links';
+    protected $description = "Scan your site's content for broken links.";
 
     public function handle(): int
     {
-        $count = 0;
+        $itemCount = 0;
 
-        $count += $this->scanEntries();
-        $count += $this->scanTerms();
-        $count += $this->scanGlobals();
+        $itemCount += $this->scanEntries();
+        $itemCount += $this->scanTerms();
+        $itemCount += $this->scanGlobals();
 
-        $this->components->info("Scanned {$count} item(s) for external links.");
+        $this->components->info("Scanned {$itemCount} item(s) for external links.");
 
         return self::SUCCESS;
     }
 
     private function scanEntries(): int
     {
-        $count = 0;
+        $itemCount = 0;
 
         foreach (Collection::all() as $collection) {
             foreach ($collection->sites() as $siteHandle) {
@@ -52,17 +52,17 @@ class ScanBrokenLinksCommand extends Command
                         blueprint: $entry->blueprint(),
                     );
 
-                    $count++;
+                    $itemCount++;
                 }
             }
         }
 
-        return $count;
+        return $itemCount;
     }
 
     private function scanTerms(): int
     {
-        $count = 0;
+        $itemCount = 0;
 
         foreach (Taxonomy::all() as $taxonomy) {
             foreach ($taxonomy->sites() as $siteHandle) {
@@ -80,17 +80,17 @@ class ScanBrokenLinksCommand extends Command
                         blueprint: $term->blueprint(),
                     );
 
-                    $count++;
+                    $itemCount++;
                 }
             }
         }
 
-        return $count;
+        return $itemCount;
     }
 
     private function scanGlobals(): int
     {
-        $count = 0;
+        $itemCount = 0;
 
         foreach (GlobalSet::all() as $globalSet) {
             foreach ($globalSet->sites() as $siteHandle) {
@@ -106,10 +106,10 @@ class ScanBrokenLinksCommand extends Command
                     blueprint: $variables->blueprint(),
                 );
 
-                $count++;
+                $itemCount++;
             }
         }
 
-        return $count;
+        return $itemCount;
     }
 }

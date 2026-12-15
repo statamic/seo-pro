@@ -43,11 +43,12 @@ class LinkExtractorTest extends TestCase
     #[Test]
     public function it_only_looks_in_fields_on_the_blueprint_when_given_one()
     {
-        $blueprint = Blueprint::make()->setContents([
-            'fields' => [
-                ['handle' => 'body', 'field' => ['type' => 'textarea']],
-            ],
-        ]);
+        $blueprint = Blueprint::make()
+            ->setContents([
+                'fields' => [
+                    ['handle' => 'body', 'field' => ['type' => 'textarea']],
+                ],
+            ]);
 
         $found = (new LinkExtractor)->extract([
             'body' => 'https://example.com/page',

@@ -20,27 +20,30 @@ class ContentScanner
         $urls = app(LinkExtractor::class)->extract($values, $blueprint);
 
         foreach ($urls as $url) {
-            $link = Facades\ExternalLink::findByUrl($url, $item->site) ?? Facades\ExternalLink::make()
-                ->site($item->site)
-                ->url($url)
-                ->nextCheckAt(now());
+            $link = Facades\ExternalLink::findByUrl($url, $item->site)
+                ?? Facades\ExternalLink::make()
+                    ->site($item->site)
+                    ->url($url)
+                    ->nextCheckAt(now());
 
-            if ($link->references()->contains(fn (Reference $reference): bool => $reference->is($item))) {
+            $references = $link->references();
+
+            if ($references->contains(fn (Reference $reference): bool => $reference->is($item))) {
                 continue;
             }
 
-            $link->references($link->references()->push($item))->save();
+            $link->references($references->push($item))->save();
         }
 
-        self::removeReferences($item, except: $urls->all());
+        self::pruneReferences($item, except: $urls->all());
     }
 
-    public static function forget(string $type, string $id, ?string $site = null): void
+    public static function removeReferences(string $type, string $id, ?string $site = null): void
     {
-        self::removeReferences(new Reference($type, $id, $site ?? Site::default()->handle()));
+        self::pruneReferences(new Reference($type, $id, $site ?? Site::default()->handle()));
     }
 
-    private static function removeReferences(Reference $item, array $except = []): void
+    private static function pruneReferences(Reference $item, array $except = []): void
     {
         Facades\ExternalLink::query()
             ->whereJsonContains('references', $item->key())

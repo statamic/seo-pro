@@ -15,7 +15,12 @@ class LinkExtractor
     public function extract(array $values, ?Blueprint $blueprint = null): Collection
     {
         if ($blueprint) {
-            $values = Arr::only($values, $blueprint->fields()->all()->keys()->all());
+            $handles = $blueprint->fields()
+                ->all()
+                ->keys()
+                ->all();
+
+            $values = Arr::only($values, $handles);
         }
 
         return collect(Arr::flatten($values))

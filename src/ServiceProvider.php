@@ -22,7 +22,6 @@ use Statamic\Facades\Term;
 use Statamic\Facades\User;
 use Statamic\Http\Controllers\CP\Collections\EntriesController;
 use Statamic\Providers\AddonServiceProvider;
-use Statamic\SeoPro\BrokenLinks\ContentSubscriber as BrokenLinksContentSubscriber;
 use Statamic\SeoPro\BrokenLinks\ExternalLink;
 use Statamic\SeoPro\BrokenLinks\ExternalLinkRepository;
 use Statamic\SeoPro\BrokenLinks\Reference;
@@ -199,7 +198,7 @@ class ServiceProvider extends AddonServiceProvider
         }
 
         if (config('statamic.seo-pro.broken_links.enabled')) {
-            Event::subscribe(BrokenLinksContentSubscriber::class);
+            Event::subscribe(BrokenLinks\ContentSubscriber::class);
         }
 
         return $this;
@@ -381,7 +380,10 @@ class ServiceProvider extends AddonServiceProvider
         }
 
         if (config('statamic.seo-pro.broken_links.enabled')) {
-            $this->app->make(Schedule::class)->command(CheckBrokenLinksCommand::class)->everyFifteenMinutes()->withoutOverlapping();
+            $this->app->make(Schedule::class)
+                ->command(CheckBrokenLinksCommand::class)
+                ->everyFifteenMinutes()
+                ->withoutOverlapping();
         }
 
         return $this;

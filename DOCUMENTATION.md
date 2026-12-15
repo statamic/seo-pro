@@ -452,7 +452,7 @@ Head to `Tools > SEO Pro > Broken Links` to see every broken link, along with wh
 
 Links that haven't been checked yet aren't listed, but you'll see a note letting you know how many are still waiting to be checked.
 
-You can recheck one or more links on demand using the row or bulk actions, or recheck everything at once with the "Recheck All" button.
+To recheck a link, open its menu and choose **Recheck Link**. You can also select several links to recheck them together, or click **Recheck All** to check every tracked link.
 
 ### How Links Are Tracked
 
@@ -548,7 +548,7 @@ Then run `php please seo-pro:database-broken-links` to publish the migration and
 
 ### Tracking Additional Content
 
-Out of the box, SEO Pro scans entries, terms and global sets. If you have content stored elsewhere, like in your own Eloquent models, you can have it scanned too whenever it's saved, and forgotten when it's deleted:
+SEO Pro scans entries, terms and global sets. If you store content elsewhere, like in your own Eloquent models, you can scan it when it's saved and remove its link references when it's deleted:
 
 ```php
 use Statamic\SeoPro\BrokenLinks\ContentScanner;
@@ -562,7 +562,7 @@ Product::saved(function (Product $product) {
 });
 
 Product::deleted(function (Product $product) {
-    ContentScanner::forget(type: 'product', id: $product->id);
+    ContentScanner::removeReferences(type: 'product', id: $product->id);
 });
 ```
 
