@@ -206,6 +206,7 @@ return [
         'timed_out' => 'Timed out',
         'ssl_error' => 'SSL error',
         'unreachable' => 'Couldn\'t connect',
+        'private_address' => 'Private address',
     ],
 
 ];

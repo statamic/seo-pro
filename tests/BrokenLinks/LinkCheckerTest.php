@@ -166,6 +166,51 @@ class LinkCheckerTest extends TestCase
         $this->assertEquals(1, $attempts);
     }
 
+    #[Test]
+    #[DataProvider('privateAddressProvider')]
+    public function it_does_not_request_links_that_point_at_private_addresses(string $url)
+    {
+        config()->set('statamic.seo-pro.broken_links.check.timeout', 1);
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url($url)
+            ->save();
+
+        app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
+
+        $this->assertNotNull(Facades\ExternalLink::find('abc')->brokenSince());
+        $this->assertEquals('Private address', Facades\ExternalLink::find('abc')->response());
+    }
+
+    #[Test]
+    public function it_does_not_follow_redirects_to_private_addresses()
+    {
+        Http::fake([
+            'https://example.com/*' => Http::response(status: 302, headers: ['Location' => 'http://127.0.0.1:9/admin']),
+        ]);
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/redirect')
+            ->save();
+
+        app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
+
+        $this->assertEquals('Private address', Facades\ExternalLink::find('abc')->response());
+    }
+
+    public static function privateAddressProvider(): array
+    {
+        return [
+            'loopback shorthand' => ['http://127.1:9/'],
+            'localhost' => ['http://localhost:9/'],
+            'ipv6 loopback' => ['http://[::1]:9/'],
+            'ipv4-mapped ipv6 loopback' => ['http://[::ffff:7f00:1]:9/'],
+            'cloud metadata' => ['http://169.254.169.254/latest/meta-data/'],
+        ];
+    }
+
     public static function connectionErrorProvider(): array
     {
         return [

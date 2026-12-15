@@ -495,6 +495,8 @@ You may exclude specific hosts from being tracked at all. Your own site's domain
 ],
 ```
 
+SEO Pro also refuses to request any link, or follow any redirect, that resolves to a private or reserved IP address. These links are listed as broken with a "Private address" response.
+
 Excluded hosts are applied as content is scanned, so after changing them, run `php please seo-pro:scan-broken-links` to clean up any links that are already being tracked.
 
 Checks run automatically using your server's scheduler (as long as the [scheduler](https://statamic.dev/scheduling) is configured), or you can trigger one manually:

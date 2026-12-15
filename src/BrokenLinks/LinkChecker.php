@@ -44,6 +44,7 @@ class LinkChecker
             foreach ($links as $link) {
                 $pool
                     ->as($link->id())
+                    ->withMiddleware(new PreventRequestsToPrivateAddresses)
                     ->withUserAgent($userAgent)
                     ->timeout($timeout)
                     ->connectTimeout(min($timeout, 5))
@@ -87,6 +88,10 @@ class LinkChecker
 
     private function errorFor(Throwable $exception): string
     {
+        if ($exception->getPrevious() instanceof PrivateAddressException) {
+            return 'private_address';
+        }
+
         preg_match('/cURL error (\d+)/', $exception->getMessage(), $matches);
 
         return match ((int) ($matches[1] ?? 0)) {
