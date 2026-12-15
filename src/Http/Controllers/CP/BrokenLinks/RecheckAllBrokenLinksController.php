@@ -15,7 +15,8 @@ class RecheckAllBrokenLinksController extends CpController
         $this->authorize('index', ExternalLink::class);
 
         Facades\ExternalLink::query()
-            ->pluck('id')
+            ->get()
+            ->map->id()
             ->chunk(config('statamic.seo-pro.broken_links.check.batch_size', 100))
             ->each(fn (Collection $ids) => CheckExternalLinks::dispatch($ids->values()->all()));
 
