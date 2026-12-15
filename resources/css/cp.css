@@ -2,6 +2,7 @@
 
 @source '../**/*.vue';
 
-label[for='field_seo'] {
-    @apply hidden;
+[data-ui-panel]:has(> * > * > [data-ui-card] > .publish-fields > .seo_pro-fieldtype:only-child),
+[data-ui-card]:has(> .publish-fields > .seo_pro-fieldtype:only-child) {
+    @apply bg-transparent p-0 shadow-none ring-0 dark:inset-shadow-none;
 }
