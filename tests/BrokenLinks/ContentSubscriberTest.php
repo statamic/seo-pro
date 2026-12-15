@@ -113,6 +113,15 @@ class ContentSubscriberTest extends TestCase
         $this->assertEquals(['default', 'fr'], $references->pluck('site')->sort()->values()->all());
         $this->assertEquals(['News', 'Nouvelles'], $references->map->title()->sort()->values()->all());
 
+        $linkIds = Facades\ExternalLink::all()->map->id()->all();
+
+        $term->slug('updates')->save();
+
+        $links = Facades\ExternalLink::all();
+
+        $this->assertEqualsCanonicalizing($linkIds, $links->map->id()->all());
+        $this->assertEquals(['tags::updates', 'tags::updates'], $links->flatMap->references()->pluck('id')->all());
+
         $term->delete();
 
         $this->assertCount(0, Facades\ExternalLink::all());

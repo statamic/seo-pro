@@ -46,13 +46,22 @@ class ContentSubscriber
 
     public function handleTermSaved(TermSaved $event): void
     {
-        $event->term->localizations()->each(fn (LocalizedTerm $term) => ContentScanner::scan(
-            type: 'term',
-            id: $term->id(),
-            values: $term->data()->all(),
-            site: $term->locale(),
-            blueprint: $term->blueprint(),
-        ));
+        $term = $event->term;
+        $originalSlug = $term->getOriginal('slug');
+
+        foreach ($term->localizations() as $localization) {
+            ContentScanner::scan(
+                type: 'term',
+                id: $term->id(),
+                values: $localization->data()->all(),
+                site: $localization->locale(),
+                blueprint: $localization->blueprint(),
+            );
+
+            if ($originalSlug !== null && $originalSlug !== $term->slug()) {
+                ContentScanner::forget('term', $term->taxonomyHandle().'::'.$originalSlug, $localization->locale());
+            }
+        }
     }
 
     public function handleTermDeleted(TermDeleted $event): void
