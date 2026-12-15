@@ -1,5 +1,6 @@
 import Index from './pages/Index.vue';
 import ErrorsIndex from './pages/errors/Index.vue';
+import BrokenLinksIndex from './pages/broken-links/Index.vue';
 import RedirectsIndex from './pages/redirects/Index.vue';
 import RedirectsEmpty from './pages/redirects/Empty.vue';
 import RedirectsCreate from './pages/redirects/Create.vue';
@@ -21,6 +22,7 @@ import CampaignLinkBuilder from './components/CampaignLinkBuilder.vue';
 Statamic.booting(() => {
     Statamic.$inertia.register('seo-pro::Index', Index);
     Statamic.$inertia.register('seo-pro::Errors/Index', ErrorsIndex);
+    Statamic.$inertia.register('seo-pro::BrokenLinks/Index', BrokenLinksIndex);
     Statamic.$inertia.register('seo-pro::Redirects/Index', RedirectsIndex);
     Statamic.$inertia.register('seo-pro::Redirects/Empty', RedirectsEmpty);
     Statamic.$inertia.register('seo-pro::Redirects/Create', RedirectsCreate);
