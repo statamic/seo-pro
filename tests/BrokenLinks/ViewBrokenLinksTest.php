@@ -527,6 +527,32 @@ class ViewBrokenLinksTest extends TestCase
     }
 
     #[Test]
+    public function rechecking_a_link_that_has_since_been_deleted_does_not_fail()
+    {
+        Queue::fake();
+
+        Facades\ExternalLink::make()
+            ->id('one')
+            ->url('https://example.com/one')
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
+
+        $this
+            ->actingAs($user)
+            ->postJson(cp_route('seo-pro.broken-links.actions.run'), [
+                'action' => 'recheck_link',
+                'selections' => ['one', 'deleted'],
+                'values' => [],
+            ])
+            ->assertOk();
+
+        Queue::assertPushed(CheckExternalLinks::class, 1);
+    }
+
+    #[Test]
     public function a_link_cannot_be_rechecked_by_a_user_without_access_to_its_site()
     {
         $this->setSites();

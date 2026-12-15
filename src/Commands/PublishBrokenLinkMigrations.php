@@ -94,7 +94,13 @@ class PublishBrokenLinkMigrations extends Command
 
         $query = ExternalLinkFacade::query();
 
-        $progress = progress(label: 'Importing external links', steps: $query->count());
+        if (! $linkCount = $query->count()) {
+            $this->components->info('There are no external links to import.');
+
+            return $this;
+        }
+
+        $progress = progress(label: 'Importing external links', steps: $linkCount);
 
         $progress->start();
 

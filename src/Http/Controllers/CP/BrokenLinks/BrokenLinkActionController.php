@@ -10,6 +10,8 @@ class BrokenLinkActionController extends ActionController
 {
     protected function getSelectedItems($items, $context): Collection
     {
-        return $items->map(fn ($id) => Facades\ExternalLink::find($id));
+        return $items
+            ->map(fn ($id) => Facades\ExternalLink::find($id))
+            ->filter();
     }
 }
