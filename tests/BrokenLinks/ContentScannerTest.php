@@ -48,6 +48,15 @@ class ContentScannerTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_tracking_a_link_when_only_the_case_of_its_path_changes()
+    {
+        ContentScanner::scan(type: 'entry', id: '1', values: ['body' => 'https://example.com/Docs']);
+        ContentScanner::scan(type: 'entry', id: '1', values: ['body' => 'https://example.com/docs']);
+
+        $this->assertSame(['https://example.com/docs'], Facades\ExternalLink::all()->map->url()->all());
+    }
+
+    #[Test]
     public function it_removes_stale_references_and_orphaned_links_when_content_changes()
     {
         ContentScanner::scan(type: 'entry', id: '1', site: 'en', values: [
