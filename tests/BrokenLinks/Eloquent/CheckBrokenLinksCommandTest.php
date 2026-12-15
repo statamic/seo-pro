@@ -46,6 +46,23 @@ class CheckBrokenLinksCommandTest extends TestCase
         $this->assertNull(Facades\ExternalLink::find($later->id())->checkedAt());
     }
 
+    #[Test]
+    public function it_keeps_each_response_with_its_link_when_retrying_part_of_a_batch()
+    {
+        Http::fake([
+            'https://example.com/retry' => fn ($request) => Http::response(status: $request->method() === 'HEAD' ? 405 : 200),
+            'https://example.com/gone' => Http::response(status: 404),
+        ]);
+
+        $retry = $this->createLink('https://example.com/retry', now()->subHour());
+        $gone = $this->createLink('https://example.com/gone', now()->subMinute());
+
+        $this->artisan('statamic:seo-pro:check-broken-links')->assertSuccessful();
+
+        $this->assertSame(200, Facades\ExternalLink::find($retry->id())->statusCode());
+        $this->assertSame(404, Facades\ExternalLink::find($gone->id())->statusCode());
+    }
+
     private function createLink(string $url, $nextCheckAt): ExternalLink
     {
         return tap(Facades\ExternalLink::make()->url($url)->nextCheckAt($nextCheckAt))->save();

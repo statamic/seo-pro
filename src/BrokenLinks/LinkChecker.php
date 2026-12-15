@@ -25,7 +25,7 @@ class LinkChecker
             $needsRetry = $chunk->filter(fn (ExternalLink $link): bool => $this->shouldRetryWithGet($results[(string) $link->id()] ?? null))->values();
 
             if ($needsRetry->isNotEmpty()) {
-                $results = $results->merge($this->request($needsRetry, 'get', $timeout, $userAgent));
+                $results = $results->replace($this->request($needsRetry, 'get', $timeout, $userAgent));
             }
 
             foreach ($chunk as $link) {
