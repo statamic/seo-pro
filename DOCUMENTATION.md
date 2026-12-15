@@ -430,6 +430,187 @@ You can add a recent errors widget to your dashboard to see the latest 404s at a
 ],
 ```
 
+## Broken Links
+
+SEO Pro can track external links found in your content and periodically check them for broken links, so you can find and fix them before your visitors do.
+
+To enable broken link tracking, set the `SEO_PRO_TRACK_BROKEN_LINKS` environment variable:
+
+```env
+SEO_PRO_TRACK_BROKEN_LINKS=true
+```
+
+Then, scan your existing content for external links, so SEO Pro can start checking them right away:
+
+```
+php please seo-pro:scan-broken-links
+```
+
+### Managing Broken Links
+
+Head to `Tools > SEO Pro > Broken Links` to see every broken link, along with when it broke and the response it got back (like `404 Not Found` or `Host not found`). Once a broken link is fixed, it'll drop off the listing after its next check.
+
+Links that haven't been checked yet aren't listed, but you'll see a note letting you know how many are still waiting to be checked.
+
+To recheck a link, open its menu and choose **Recheck Link**. You can also select several links to recheck them together, or click **Recheck All** to check every tracked link.
+
+### How Links Are Tracked
+
+Whenever an entry, term, or global set is saved, SEO Pro scans its fields for external URLs and keeps track of where each one was found. If you remove a link from your content, SEO Pro will stop tracking it.
+
+On multi-site installs, links are tracked per site. If the same URL appears in content on two sites, it'll be listed (and checked) once for each.
+
+To re-scan all of your content, run:
+
+```
+php please seo-pro:scan-broken-links
+```
+
+### Checking Links
+
+SEO Pro periodically checks each tracked link with an HTTP request, and marks it as broken if, after following any redirects, it returns a status outside the 200-299 range (or times out, or can't be reached at all).
+
+You can configure how often links are checked, along with the request timeout and concurrency:
+
+```php
+// config/statamic/seo-pro.php
+
+'broken_links' => [
+    'check' => [
+        'frequency' => 'hourly', // every_15_minutes, every_30_minutes, hourly, every_6_hours, every_12_hours, daily, weekly
+        'timeout' => 10,
+        'batch_size' => 100,
+        'concurrency' => 10,
+    ],
+],
+```
+
+Some sites block automated requests, so their links would always look broken. For example, LinkedIn responds to link checkers with a `999` status code. You may exclude hosts like these from being tracked at all. Your own site's domain(s) are already excluded automatically, along with `localhost`, private IP addresses and internal hostnames:
+
+```php
+// config/statamic/seo-pro.php
+
+'broken_links' => [
+    'excluded_hosts' => ['linkedin.com'],
+],
+```
+
+SEO Pro checks for excluded hosts when it scans your content, so changing the list won't affect links it's already tracking. After changing it, run `php please seo-pro:scan-broken-links` to stop tracking links to newly excluded hosts.
+
+SEO Pro also refuses to request any link, or follow any redirect, that resolves to a private or reserved IP address. These links are listed as broken with a "Private address" response.
+
+Checks run automatically every 15 minutes using your server's scheduler (as long as the [scheduler](https://statamic.dev/scheduling) is configured), or you can trigger one manually:
+
+```
+php please seo-pro:check-broken-links
+```
+
+Each run checks up to `batch_size` links, starting with the most overdue, so SEO Pro checks at most 400 links an hour by default. If your site has more links than that, increase the `batch_size` or choose a less frequent `frequency`.
+
+### Notifications
+
+SEO Pro can email you a summary of your broken links. To avoid emailing you about sites that are only down briefly, links are only included once they've been broken for at least a day.
+
+Add the email addresses that should receive it:
+
+```php
+// config/statamic/seo-pro.php
+
+'broken_links' => [
+    'notifications' => [
+        'recipients' => ['you@example.com'],
+    ],
+],
+```
+
+You'll only be emailed about a broken link once. If it recovers and then breaks again, you'll be emailed about it again.
+
+### Storage
+
+By default, tracked links are stored as YAML files in the `storage/statamic/seopro/external-links` directory:
+
+```php
+// config/statamic/seo-pro.php
+
+'broken_links' => [
+    'driver' => 'file',
+    'directory' => storage_path('statamic/seopro/external-links'),
+],
+```
+
+Alternatively, you may store tracked links in the database by changing the driver:
+
+```php
+// config/statamic/seo-pro.php
+
+'broken_links' => [
+    'driver' => 'database',
+],
+```
+
+Then run `php please seo-pro:database-broken-links` to publish the migration and import any existing tracked links.
+
+### Tracking Additional Content
+
+SEO Pro scans entries, terms and global sets. If you store content elsewhere, like in your own Eloquent models, you can track its links by creating a reference type:
+
+```php
+use App\Models\Product;
+use Statamic\SeoPro\BrokenLinks\Reference;
+use Statamic\SeoPro\BrokenLinks\ReferenceType;
+
+class Products extends ReferenceType
+{
+    protected static $handle = 'product';
+
+    public function items(): iterable
+    {
+        return Product::query()->lazy();
+    }
+
+    public function find(Reference $reference): ?Product
+    {
+        return Product::find($reference->id);
+    }
+
+    public function id($product): string
+    {
+        return $product->id;
+    }
+
+    public function values($product): array
+    {
+        return $product->toArray();
+    }
+
+    public function title($product): ?string
+    {
+        return $product->name;
+    }
+
+    public function editUrl($product): ?string
+    {
+        return auth()->user()->can('edit', $product) ? route('products.edit', $product) : null;
+    }
+}
+```
+
+The `items` method returns everything that should be scanned when you run `php please seo-pro:scan-broken-links`. The `find` method looks up the item a link was found in, which SEO Pro then passes to `title` and `editUrl`. The title is shown in the Broken Links listing and email, and the edit URL is used for the listing's edit action. Return `null` from `editUrl` when the current user isn't authorized to edit it.
+
+On multi-site installs, you may also define a `site` method that returns the site an item belongs to. Otherwise, the default site is used.
+
+Then, register the reference type in a service provider's `boot` method, and scan items whenever they're saved or deleted:
+
+```php
+public function boot(): void
+{
+    Products::register();
+
+    Product::saved(fn (Product $product) => Products::scan($product));
+    Product::deleted(fn (Product $product) => Products::removeReferences($product));
+}
+```
+
 ## Advanced Configuration
 
 ### Publishing Config
