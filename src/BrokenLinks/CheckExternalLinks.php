@@ -10,7 +10,7 @@ class CheckExternalLinks implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(protected array $linkIds) {}
+    public function __construct(private array $linkIds) {}
 
     public function handle(LinkChecker $checker): void
     {

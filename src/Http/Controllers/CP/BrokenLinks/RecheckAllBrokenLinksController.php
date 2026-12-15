@@ -18,7 +18,11 @@ class RecheckAllBrokenLinksController extends CpController
         $query = Facades\ExternalLink::query();
 
         if (Site::multiEnabled()) {
-            $query->whereIn('site', Site::authorized()->map->handle()->all());
+            $sites = Site::authorized()
+                ->map->handle()
+                ->all();
+
+            $query->whereIn('site', $sites);
         }
 
         $query

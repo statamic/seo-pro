@@ -35,7 +35,10 @@ class LinkExtractor
     {
         preg_match_all(self::URL_REGEX, $text, $matches);
 
-        return array_map(fn (string $url): string => rtrim($this->trimUnmatchedParentheses($url), '.,;:!?"\''), $matches[0]);
+        return collect($matches[0])
+            ->map(fn (string $url): string => $this->trimUnmatchedParentheses($url))
+            ->map(fn (string $url): string => rtrim($url, '.,;:!?"\''))
+            ->all();
     }
 
     private function trimUnmatchedParentheses(string $url): string

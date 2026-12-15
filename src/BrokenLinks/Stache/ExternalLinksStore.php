@@ -51,7 +51,7 @@ class ExternalLinksStore extends BasicStore
             ->references(Arr::get($data, 'references', []));
     }
 
-    protected function extractSiteFromPath(string $path): string
+    private function extractSiteFromPath(string $path): string
     {
         $site = Site::default()->handle();
         $relative = Str::after($path, $this->directory());

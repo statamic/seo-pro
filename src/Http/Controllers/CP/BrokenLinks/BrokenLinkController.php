@@ -72,12 +72,16 @@ class BrokenLinkController extends CpController
         ];
     }
 
-    protected function indexQuery()
+    private function indexQuery()
     {
         $query = Facades\ExternalLink::query();
 
         if (Site::multiEnabled()) {
-            $query->whereIn('site', Site::authorized()->map->handle()->all());
+            $sites = Site::authorized()
+                ->map->handle()
+                ->all();
+
+            $query->whereIn('site', $sites);
         }
 
         if ($search = request('search')) {

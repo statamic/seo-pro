@@ -18,51 +18,6 @@ class LinkCheckerTest extends TestCase
     use PreventsSavingStacheItemsToDisk;
 
     #[Test]
-    public function it_does_not_bring_back_a_link_that_was_deleted_while_being_checked()
-    {
-        $link = Facades\ExternalLink::make()
-            ->id('abc')
-            ->url('https://example.com/removed');
-
-        $link->save();
-
-        Http::fake(['*' => function () use ($link) {
-            $link->delete();
-
-            return Http::response();
-        }]);
-
-        app(LinkChecker::class)->check(collect([clone $link]));
-
-        $this->assertNull(Facades\ExternalLink::find('abc'));
-    }
-
-    #[Test]
-    public function it_keeps_references_added_while_a_link_was_being_checked()
-    {
-        $link = Facades\ExternalLink::make()
-            ->id('abc')
-            ->url('https://example.com/page');
-
-        $link->save();
-
-        Http::fake(['*' => function () {
-            Facades\ExternalLink::find('abc')
-                ->references([
-                    new Reference(type: 'entry', id: '1', site: 'default'),
-                ])
-                ->save();
-
-            return Http::response();
-        }]);
-
-        app(LinkChecker::class)->check(collect([clone $link]));
-
-        $this->assertNull(Facades\ExternalLink::find('abc')->brokenSince());
-        $this->assertCount(1, Facades\ExternalLink::find('abc')->references());
-    }
-
-    #[Test]
     public function it_records_when_a_link_broke()
     {
         Http::fake(['*' => Http::response(status: 404)]);
@@ -164,6 +119,51 @@ class LinkCheckerTest extends TestCase
         app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
 
         $this->assertEquals(1, $attempts);
+    }
+
+    #[Test]
+    public function it_does_not_bring_back_a_link_that_was_deleted_while_being_checked()
+    {
+        $link = Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/removed');
+
+        $link->save();
+
+        Http::fake(['*' => function () use ($link) {
+            $link->delete();
+
+            return Http::response();
+        }]);
+
+        app(LinkChecker::class)->check(collect([clone $link]));
+
+        $this->assertNull(Facades\ExternalLink::find('abc'));
+    }
+
+    #[Test]
+    public function it_keeps_references_added_while_a_link_was_being_checked()
+    {
+        $link = Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/page');
+
+        $link->save();
+
+        Http::fake(['*' => function () {
+            Facades\ExternalLink::find('abc')
+                ->references([
+                    new Reference(type: 'entry', id: '1', site: 'default'),
+                ])
+                ->save();
+
+            return Http::response();
+        }]);
+
+        app(LinkChecker::class)->check(collect([clone $link]));
+
+        $this->assertNull(Facades\ExternalLink::find('abc')->brokenSince());
+        $this->assertCount(1, Facades\ExternalLink::find('abc')->references());
     }
 
     #[Test]
