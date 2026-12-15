@@ -21,7 +21,7 @@ class LinkExtractor
         return collect(Arr::flatten($values))
             ->filter(fn ($value): bool => is_string($value))
             ->flatMap(fn (string $value): array => $this->urlsIn($value))
-            ->filter(fn (string $url): string => $this->isExternal($url))
+            ->filter(fn (string $url): bool => $this->isExternal($url))
             ->unique()
             ->values();
     }
