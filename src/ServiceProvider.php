@@ -10,7 +10,6 @@ use Statamic\Console\Commands\Multisite;
 use Statamic\Exceptions\NotFoundHttpException;
 use Statamic\Facades\Addon;
 use Statamic\Facades\CP\Nav;
-use Statamic\Facades\Entry;
 use Statamic\Facades\File;
 use Statamic\Facades\Git;
 use Statamic\Facades\GraphQL;
@@ -260,7 +259,7 @@ class ServiceProvider extends AddonServiceProvider
     protected function bootBrokenLinks()
     {
         $this->app['stache']->registerStores([
-            (new ExternalLinksStore)->directory(config('statamic.seo-pro.broken_links.directory')),
+            (new ExternalLinksStore)->directory(config('statamic.seo-pro.broken_links.directory', storage_path('statamic/seopro/external-links'))),
         ]);
 
         $this->app->bind(BrokenLinks\Stache\ExternalLinkQueryBuilder::class, function (): BrokenLinks\Stache\ExternalLinkQueryBuilder {
@@ -452,7 +451,7 @@ class ServiceProvider extends AddonServiceProvider
                 );
             }
 
-            if (config('statamic.seo-pro.broken_links.driver') === 'file') {
+            if (config('statamic.seo-pro.broken_links.driver', 'file') === 'file') {
                 $this->components->task(
                     description: 'Updating broken links',
                     task: function (): void {
