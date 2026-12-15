@@ -129,10 +129,11 @@ class LinkExtractorTest extends TestCase
                 'http://198.18.0.1/',
                 'http://[64:ff9b::a9fe:a9fe]/',
                 'https://example.com/page',
+                'http://[2606:4700::1111]:8080/page',
             ]),
         ]);
 
-        $this->assertEquals(['https://example.com/page'], $found->all());
+        $this->assertEquals(['https://example.com/page', 'http://[2606:4700::1111]:8080/page'], $found->all());
     }
 
     #[Test]

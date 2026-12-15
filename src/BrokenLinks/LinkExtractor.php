@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 
 class LinkExtractor
 {
-    const string URL_REGEX = '/\bhttps?:\/\/[^\s"\'<>\]]+/i';
+    const string URL_REGEX = '/\bhttps?:\/\/(?:\[[0-9a-f:.]+\][^\s"\'<>\]]*|[^\s"\'<>\]]+)/i';
 
     public function extract(array $values, ?Blueprint $blueprint = null): Collection
     {
