@@ -485,19 +485,19 @@ You can configure how often links are checked, along with the request timeout an
 ],
 ```
 
-You may exclude specific hosts from being tracked at all. Your own site's domain(s) are already excluded automatically, along with `localhost`, private IP addresses and internal hostnames:
+Some sites block automated requests, so their links would always look broken. For example, LinkedIn responds to link checkers with a `999` status code. You may exclude hosts like these from being tracked at all. Your own site's domain(s) are already excluded automatically, along with `localhost`, private IP addresses and internal hostnames:
 
 ```php
 // config/statamic/seo-pro.php
 
 'broken_links' => [
-    'excluded_hosts' => ['staging.example.com'],
+    'excluded_hosts' => ['linkedin.com'],
 ],
 ```
 
-SEO Pro also refuses to request any link, or follow any redirect, that resolves to a private or reserved IP address. These links are listed as broken with a "Private address" response.
+SEO Pro checks for excluded hosts when it scans your content, so changing the list won't affect links it's already tracking. After changing it, run `php please seo-pro:scan-broken-links` to stop tracking links to newly excluded hosts.
 
-Excluded hosts are applied as content is scanned, so after changing them, run `php please seo-pro:scan-broken-links` to clean up any links that are already being tracked.
+SEO Pro also refuses to request any link, or follow any redirect, that resolves to a private or reserved IP address. These links are listed as broken with a "Private address" response.
 
 Checks run automatically using your server's scheduler (as long as the [scheduler](https://statamic.dev/scheduling) is configured), or you can trigger one manually:
 
