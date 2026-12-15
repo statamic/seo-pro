@@ -44,7 +44,7 @@ class LinkChecker
             foreach ($links as $link) {
                 $pool
                     ->as($link->id())
-                    ->withMiddleware(new PreventRequestsToPrivateAddresses)
+                    ->withMiddleware(app(PreventRequestsToPrivateAddresses::class))
                     ->withUserAgent($userAgent)
                     ->timeout($timeout)
                     ->connectTimeout(min($timeout, 5))

@@ -170,8 +170,6 @@ class LinkCheckerTest extends TestCase
     #[DataProvider('privateAddressProvider')]
     public function it_does_not_request_links_that_point_at_private_addresses(string $url)
     {
-        config()->set('statamic.seo-pro.broken_links.check.timeout', 1);
-
         Facades\ExternalLink::make()
             ->id('abc')
             ->url($url)
@@ -200,6 +198,22 @@ class LinkCheckerTest extends TestCase
         $this->assertEquals('Private address', Facades\ExternalLink::find('abc')->response());
     }
 
+    #[Test]
+    public function it_requests_international_domain_names_using_punycode()
+    {
+        Http::fake();
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://bücher.example/')
+            ->save();
+
+        app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
+
+        Http::assertSent(fn ($request): bool => $request->toPsrRequest()->getUri()->getHost() === 'xn--bcher-kva.example');
+        $this->assertNull(Facades\ExternalLink::find('abc')->brokenSince());
+    }
+
     public static function privateAddressProvider(): array
     {
         return [
@@ -208,6 +222,9 @@ class LinkCheckerTest extends TestCase
             'ipv6 loopback' => ['http://[::1]:9/'],
             'ipv4-mapped ipv6 loopback' => ['http://[::ffff:7f00:1]:9/'],
             'cloud metadata' => ['http://169.254.169.254/latest/meta-data/'],
+            'cloud metadata through nat64' => ['http://[64:ff9b::a9fe:a9fe]/latest/meta-data/'],
+            'shared address space' => ['http://100.64.0.1/'],
+            'public hostname resolving to a private address' => ['http://internal.example.com/'],
         ];
     }
 
