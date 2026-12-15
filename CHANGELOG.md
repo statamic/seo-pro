@@ -1,5 +1,26 @@
 # Release Notes
 
+## 7.17.0 (2026-12-15)
+
+### What's new
+- Show report insights in the dashboard widget [#689](https://github.com/statamic/seo-pro/issues/689) by @helloDanuk
+- Add a database driver for reports [#700](https://github.com/statamic/seo-pro/issues/700) by @jure-knezovic
+- Add broken link detection [#663](https://github.com/statamic/seo-pro/issues/663) by @ryanmitchell
+- Add a campaign link builder [#720](https://github.com/statamic/seo-pro/issues/720) by @duncanmcclean
+
+### What's fixed
+- Remove XSL stylesheet from sitemaps [#705](https://github.com/statamic/seo-pro/issues/705) by @duncanmcclean
+- Fix redirect import column names, error translation and empty `enabled` cells [#712](https://github.com/statamic/seo-pro/issues/712) by @duncanmcclean
+- Fix section defaults being saved onto new entries [#713](https://github.com/statamic/seo-pro/issues/713) by @duncanmcclean
+- Support tracking errors for long URLs in the database [#714](https://github.com/statamic/seo-pro/issues/714) by @duncanmcclean
+- Limit redirect URLs to 255 characters [#715](https://github.com/statamic/seo-pro/issues/715) by @duncanmcclean
+- Add comments to config file [#718](https://github.com/statamic/seo-pro/issues/718) by @duncanmcclean
+- Improve sections in the SEO Pro fieldtype [#719](https://github.com/statamic/seo-pro/issues/719) by @duncanmcclean
+- Bump the github-actions group with 2 updates [#708](https://github.com/statamic/seo-pro/issues/708) by @dependabot
+- Bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group [#717](https://github.com/statamic/seo-pro/issues/717) by @dependabot
+
+
+
 ## 7.16.0 (2026-10-29)
 
 ### What's new
