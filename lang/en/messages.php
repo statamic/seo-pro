@@ -209,4 +209,22 @@ return [
         'private_address' => 'Private address',
     ],
 
+    'campaign_link' => [
+        'title' => 'Copy Campaign Link',
+        'parameters' => 'Parameters',
+        'source' => 'Source',
+        'source_placeholder' => 'e.g. newsletter, linkedin',
+        'medium' => 'Medium',
+        'medium_placeholder' => 'e.g. email, social, cpc',
+        'campaign' => 'Campaign',
+        'campaign_placeholder' => 'e.g. spring-sale',
+        'content' => 'Content',
+        'content_placeholder' => 'e.g. header-button',
+        'term' => 'Term',
+        'term_placeholder' => 'e.g. coffee beans',
+        'ref' => 'Ref',
+        'ref_placeholder' => 'e.g. statamic.com',
+        'instructions' => 'Fill in the parameters you need, then copy the link. Your analytics tool will show where visitors came from.',
+    ],
+
 ];
