@@ -39,13 +39,14 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function can_find_link()
     {
-        ExternalLinkModel::create([
-            'site' => 'default',
-            'url' => 'https://example.com/broken',
-            'status_code' => 404,
-            'broken_since' => '2026-09-01 12:00:00',
-            'references' => [],
-        ]);
+        ExternalLinkModel::query()
+            ->create([
+                'site' => 'default',
+                'url' => 'https://example.com/broken',
+                'status_code' => 404,
+                'broken_since' => '2026-09-01 12:00:00',
+                'references' => [],
+            ]);
 
         $link = $this->repo->find(1);
 
@@ -59,7 +60,8 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function can_find_link_by_url()
     {
-        $link = Facades\ExternalLink::make()->url('https://example.com/broken');
+        $link = Facades\ExternalLink::make()
+            ->url('https://example.com/broken');
 
         $this->repo->save($link);
 
@@ -91,7 +93,8 @@ class ExternalLinkRepositoryTest extends TestCase
     {
         $url = 'https://example.com/'.str_repeat('a', 300);
 
-        $link = Facades\ExternalLink::make()->url($url);
+        $link = Facades\ExternalLink::make()
+            ->url($url);
 
         $this->repo->save($link);
 
@@ -133,7 +136,9 @@ class ExternalLinkRepositoryTest extends TestCase
                 new Reference(type: 'entry', id: '2', site: 'en'),
             ]));
 
-        $links = $this->repo->query()->whereJsonContains('references', (new Reference(type: 'entry', id: '1', site: 'en'))->key())->get();
+        $links = $this->repo->query()
+            ->whereJsonContains('references', (new Reference(type: 'entry', id: '1', site: 'en'))->key())
+            ->get();
 
         $this->assertEquals([$link->id()], $links->map->id()->all());
     }
@@ -141,7 +146,8 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function can_delete_link()
     {
-        $link = Facades\ExternalLink::make()->url('https://example.com/broken');
+        $link = Facades\ExternalLink::make()
+            ->url('https://example.com/broken');
         $this->repo->save($link);
 
         $this->repo->delete($link);
@@ -152,13 +158,14 @@ class ExternalLinkRepositoryTest extends TestCase
     #[Test]
     public function saving_an_existing_link_updates_it_rather_than_duplicating()
     {
-        $link = Facades\ExternalLink::make()->url('https://example.com/broken');
+        $link = Facades\ExternalLink::make()
+            ->url('https://example.com/broken');
         $this->repo->save($link);
 
         $link->statusCode(404);
         $this->repo->save($link);
 
-        $this->assertEquals(1, ExternalLinkModel::count());
-        $this->assertEquals(404, ExternalLinkModel::first()->status_code);
+        $this->assertEquals(1, ExternalLinkModel::query()->count());
+        $this->assertEquals(404, ExternalLinkModel::query()->first()->status_code);
     }
 }

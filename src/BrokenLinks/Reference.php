@@ -24,7 +24,10 @@ class Reference
     {
         return new self(
             type: Str::before($key, '::'),
-            id: Str::of($key)->after('::')->beforeLast('::')->toString(),
+            id: Str::of($key)
+                ->after('::')
+                ->beforeLast('::')
+                ->toString(),
             site: Str::afterLast($key, '::'),
         );
     }

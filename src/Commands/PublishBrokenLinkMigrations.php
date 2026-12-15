@@ -18,7 +18,7 @@ use Statamic\Support\Str;
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\progress;
 
-class PublishBrokenLinksMigrations extends Command
+class PublishBrokenLinkMigrations extends Command
 {
     use RunsInPlease;
 
@@ -46,7 +46,7 @@ class PublishBrokenLinksMigrations extends Command
         $this
             ->publishMigration()
             ->runMigration()
-            ->importLinks();
+            ->importExternalLinks();
     }
 
     private function publishMigration(): self
@@ -84,7 +84,7 @@ class PublishBrokenLinksMigrations extends Command
         return $this;
     }
 
-    private function importLinks(): self
+    private function importExternalLinks(): self
     {
         if (! confirm('Would you like to import existing tracked external links?')) {
             return $this;
@@ -100,22 +100,23 @@ class PublishBrokenLinksMigrations extends Command
 
         $query->chunk(50, function (Collection $links) use ($progress): void {
             $links->each(function (ExternalLink $link) use ($progress): void {
-                ExternalLinkModel::updateOrCreate(
-                    [
-                        'site' => $link->site(),
-                        'url_hash' => hash('sha256', $link->url()),
-                    ],
-                    [
-                        'url' => $link->url(),
-                        'status_code' => $link->statusCode(),
-                        'error' => $link->error(),
-                        'broken_since' => $link->brokenSince(),
-                        'checked_at' => $link->checkedAt(),
-                        'next_check_at' => $link->nextCheckAt(),
-                        'notified_at' => $link->notifiedAt(),
-                        'references' => $link->references()->map->key()->all(),
-                    ]
-                );
+                ExternalLinkModel::query()
+                    ->updateOrCreate(
+                        [
+                            'site' => $link->site(),
+                            'url_hash' => hash('sha256', $link->url()),
+                        ],
+                        [
+                            'url' => $link->url(),
+                            'status_code' => $link->statusCode(),
+                            'error' => $link->error(),
+                            'broken_since' => $link->brokenSince(),
+                            'checked_at' => $link->checkedAt(),
+                            'next_check_at' => $link->nextCheckAt(),
+                            'notified_at' => $link->notifiedAt(),
+                            'references' => $link->referenceKeys(),
+                        ]
+                    );
 
                 $progress->advance();
             });

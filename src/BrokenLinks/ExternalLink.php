@@ -132,10 +132,15 @@ class ExternalLink implements ContainsQueryableValues
             ->args(func_get_args());
     }
 
+    public function referenceKeys(): array
+    {
+        return $this->references()->map->key()->all();
+    }
+
     public function getQueryableValue(string $field)
     {
         if ($field === 'references') {
-            return $this->references()->map->key()->all();
+            return $this->referenceKeys();
         }
 
         return $this->{Str::camel($field)}();
@@ -181,7 +186,7 @@ class ExternalLink implements ContainsQueryableValues
             'checked_at' => $this->checkedAt(),
             'next_check_at' => $this->nextCheckAt(),
             'notified_at' => $this->notifiedAt(),
-            'references' => $this->references()->map->key()->all() ?: null,
+            'references' => $this->referenceKeys() ?: null,
         ]);
     }
 }

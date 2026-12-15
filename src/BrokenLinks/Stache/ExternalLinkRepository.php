@@ -31,7 +31,9 @@ class ExternalLinkRepository implements RepositoryContract
 
     public function find($id): ?ExternalLink
     {
-        return $this->query()->where('id', $id)->first();
+        return $this->query()
+            ->where('id', $id)
+            ->first();
     }
 
     public function findByUrl(string $url, string $site): ?ExternalLink

@@ -31,7 +31,8 @@ class ExternalLinkQueryBuilder extends Builder implements QueryBuilder
     {
         $items = app('stache')
             ->store('seo_pro_external_links')
-            ->index($where['column'])->items();
+            ->index($where['column'])
+            ->items();
 
         $method = 'filterWhere'.$where['type'];
 
@@ -41,7 +42,10 @@ class ExternalLinkQueryBuilder extends Builder implements QueryBuilder
     protected function getOrderKeyValuesByIndex()
     {
         return collect($this->orderBys)->mapWithKeys(function ($orderBy) {
-            $items = $this->store->index($orderBy->sort)->items()->all();
+            $items = $this->store
+                ->index($orderBy->sort)
+                ->items()
+                ->all();
 
             return [$orderBy->sort => $items];
         });
