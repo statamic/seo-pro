@@ -5,9 +5,9 @@ namespace Statamic\SeoPro\Http\Resources\BrokenLinks;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Statamic\SeoPro\BrokenLinks\Reference;
 
-class ListedLink extends JsonResource
+class ListedExternalLink extends JsonResource
 {
-    public function toArray($request)
+    public function toArray($request): array
     {
         $link = $this->resource;
 

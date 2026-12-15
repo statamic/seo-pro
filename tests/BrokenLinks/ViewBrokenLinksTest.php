@@ -28,8 +28,12 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function can_view_broken_links_index()
     {
+        $user = User::make()
+            ->makeSuper()
+            ->save();
+
         $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->get(cp_route('seo-pro.broken-links.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('seo-pro::BrokenLinks/Index'));
@@ -38,10 +42,16 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function cant_view_broken_links_without_permission()
     {
-        Role::make('test')->addPermission('access cp')->save();
+        Role::make('test')
+            ->addPermission('access cp')
+            ->save();
+
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
 
         $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->get(cp_route('seo-pro.broken-links.index'))
             ->assertRedirect('/cp');
     }
@@ -49,27 +59,62 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function only_broken_links_are_listed()
     {
-        Facades\ExternalLink::make()->id('broken')->url('https://example.com/broken')->checkedAt(now())->brokenSince(now())->save();
-        Facades\ExternalLink::make()->id('fine')->url('https://example.com/fine')->checkedAt(now())->save();
-        Facades\ExternalLink::make()->id('unchecked')->url('https://example.com/unchecked')->save();
+        Facades\ExternalLink::make()
+            ->id('broken')
+            ->url('https://example.com/broken')
+            ->checkedAt(now())
+            ->brokenSince(now())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('fine')
+            ->url('https://example.com/fine')
+            ->checkedAt(now())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('unchecked')
+            ->url('https://example.com/unchecked')
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
-        $this->assertEquals(['broken'], collect($response->json('data'))->pluck('id')->all());
+        $this->assertEquals(['broken'], array_column($response->json('data'), 'id'));
     }
 
     #[Test]
     public function the_listing_counts_links_that_have_not_been_checked_yet()
     {
-        Facades\ExternalLink::make()->id('broken')->url('https://example.com/broken')->checkedAt(now())->brokenSince(now())->save();
-        Facades\ExternalLink::make()->id('one')->url('https://example.com/one')->save();
-        Facades\ExternalLink::make()->id('two')->url('https://example.com/two')->save();
+        Facades\ExternalLink::make()
+            ->id('broken')
+            ->url('https://example.com/broken')
+            ->checkedAt(now())
+            ->brokenSince(now())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('one')
+            ->url('https://example.com/one')
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('two')
+            ->url('https://example.com/two')
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
@@ -81,8 +126,19 @@ class ViewBrokenLinksTest extends TestCase
     {
         $this->setSites();
 
-        Facades\ExternalLink::make()->id('english')->site('default')->url('https://example.com/english')->brokenSince(now())->save();
-        Facades\ExternalLink::make()->id('french')->site('fr')->url('https://example.com/french')->brokenSince(now())->save();
+        Facades\ExternalLink::make()
+            ->id('english')
+            ->site('default')
+            ->url('https://example.com/english')
+            ->brokenSince(now())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('french')
+            ->site('fr')
+            ->url('https://example.com/french')
+            ->brokenSince(now())
+            ->save();
 
         Role::make('test')
             ->addPermission('access cp')
@@ -90,33 +146,64 @@ class ViewBrokenLinksTest extends TestCase
             ->addPermission('access fr site')
             ->save();
 
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
+
         $response = $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
-        $this->assertEquals(['french'], collect($response->json('data'))->pluck('id')->all());
+        $this->assertEquals(['french'], array_column($response->json('data'), 'id'));
     }
 
     #[Test]
     public function references_include_titles_and_edit_urls()
     {
-        Collection::make('blog')->save();
-        Taxonomy::make('tags')->save();
+        Collection::make('blog')
+            ->save();
 
-        $entry = tap(Entry::make()->collection('blog')->slug('hello-world')->data(['title' => 'Hello World']))->save();
-        $term = tap(Term::make()->taxonomy('tags')->slug('news')->data(['title' => 'News']))->save();
-        $globalSet = tap(GlobalSet::make('footer')->title('Footer'))->save();
+        Taxonomy::make('tags')
+            ->save();
+
+        $entry = Entry::make()
+            ->collection('blog')
+            ->slug('hello-world')
+            ->data(['title' => 'Hello World']);
+
+        $entry->save();
+
+        $term = Term::make()
+            ->taxonomy('tags')
+            ->slug('news')
+            ->data(['title' => 'News']);
+
+        $term->save();
+
+        $globalSet = GlobalSet::make('footer')
+            ->title('Footer');
+
+        $globalSet->save();
         $globalSet->makeLocalization('default')->save();
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now())->references([
-            new Reference(type: 'entry', id: $entry->id(), site: 'default'),
-            new Reference(type: 'term', id: $term->id(), site: 'default'),
-            new Reference(type: 'global', id: 'footer', site: 'default'),
-        ])->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now())
+            ->references([
+                new Reference(type: 'entry', id: $entry->id(), site: 'default'),
+                new Reference(type: 'term', id: $term->id(), site: 'default'),
+                new Reference(type: 'global', id: 'footer', site: 'default'),
+            ])
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
@@ -130,13 +217,23 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function references_are_only_editable_by_users_who_can_edit_them()
     {
-        Collection::make('blog')->save();
+        Collection::make('blog')
+            ->save();
 
-        $entry = tap(Entry::make()->collection('blog')->slug('hello-world'))->save();
+        $entry = Entry::make()
+            ->collection('blog')
+            ->slug('hello-world');
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now())->references([
-            new Reference(type: 'entry', id: $entry->id(), site: 'default'),
-        ])->save();
+        $entry->save();
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now())
+            ->references([
+                new Reference(type: 'entry', id: $entry->id(), site: 'default'),
+            ])
+            ->save();
 
         Role::make('test')
             ->addPermission('access cp')
@@ -144,8 +241,12 @@ class ViewBrokenLinksTest extends TestCase
             ->addPermission('view blog entries')
             ->save();
 
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
+
         $response = $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
@@ -161,12 +262,21 @@ class ViewBrokenLinksTest extends TestCase
             editUrl: fn (Reference $reference) => "/cp/products/{$reference->id}/{$reference->site}",
         );
 
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now())->references([
-            new Reference(type: 'product', id: '123', site: 'default'),
-        ])->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now())
+            ->references([
+                new Reference(type: 'product', id: '123', site: 'default'),
+            ])
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
@@ -178,24 +288,46 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function broken_links_are_sorted_with_the_longest_broken_first_by_default()
     {
-        Facades\ExternalLink::make()->id('recent')->url('https://example.com/recent')->brokenSince(now()->subDay())->save();
-        Facades\ExternalLink::make()->id('oldest')->url('https://example.com/oldest')->brokenSince(now()->subWeek())->save();
+        Facades\ExternalLink::make()
+            ->id('recent')
+            ->url('https://example.com/recent')
+            ->brokenSince(now()->subDay())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('oldest')
+            ->url('https://example.com/oldest')
+            ->brokenSince(now()->subWeek())
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
-        $this->assertEquals(['oldest', 'recent'], collect($response->json('data'))->pluck('id')->all());
+        $this->assertEquals(['oldest', 'recent'], array_column($response->json('data'), 'id'));
     }
 
     #[Test]
     public function the_listing_describes_the_response_each_link_returned()
     {
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now())->statusCode(404)->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now())
+            ->statusCode(404)
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index'))
             ->assertOk();
 
@@ -205,11 +337,24 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function broken_links_can_be_searched_by_url()
     {
-        Facades\ExternalLink::make()->id('abc')->url('https://example.com/broken')->brokenSince(now())->save();
-        Facades\ExternalLink::make()->id('def')->url('https://example.com/fine')->brokenSince(now())->save();
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://example.com/broken')
+            ->brokenSince(now())
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('def')
+            ->url('https://example.com/fine')
+            ->brokenSince(now())
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $response = $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->getJson(cp_route('seo-pro.broken-links.index', ['search' => 'broken']))
             ->assertOk();
 
@@ -236,12 +381,27 @@ class ViewBrokenLinksTest extends TestCase
 
         config()->set('statamic.seo-pro.broken_links.check.batch_size', 2);
 
-        Facades\ExternalLink::make()->id('one')->url('https://example.com/one')->save();
-        Facades\ExternalLink::make()->id('two')->url('https://example.com/two')->save();
-        Facades\ExternalLink::make()->id('three')->url('https://example.com/three')->save();
+        Facades\ExternalLink::make()
+            ->id('one')
+            ->url('https://example.com/one')
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('two')
+            ->url('https://example.com/two')
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('three')
+            ->url('https://example.com/three')
+            ->save();
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
 
         $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
             ->assertOk();
 
@@ -256,8 +416,12 @@ class ViewBrokenLinksTest extends TestCase
 
         Queue::fake();
 
+        $user = User::make()
+            ->makeSuper()
+            ->save();
+
         $this
-            ->actingAs(User::make()->makeSuper()->save())
+            ->actingAs($user)
             ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
             ->assertOk()
             ->assertJson(['message' => __($message)]);
@@ -274,10 +438,17 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function a_user_who_can_view_broken_links_can_recheck_all_links()
     {
-        Role::make('test')->addPermission('access cp')->addPermission('view seo broken links')->save();
+        Role::make('test')
+            ->addPermission('access cp')
+            ->addPermission('view seo broken links')
+            ->save();
+
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
 
         $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
             ->assertOk();
     }
@@ -289,8 +460,17 @@ class ViewBrokenLinksTest extends TestCase
 
         Http::fake(['*' => Http::response()]);
 
-        Facades\ExternalLink::make()->id('english')->site('default')->url('https://example.com/english')->save();
-        Facades\ExternalLink::make()->id('french')->site('fr')->url('https://example.com/french')->save();
+        Facades\ExternalLink::make()
+            ->id('english')
+            ->site('default')
+            ->url('https://example.com/english')
+            ->save();
+
+        Facades\ExternalLink::make()
+            ->id('french')
+            ->site('fr')
+            ->url('https://example.com/french')
+            ->save();
 
         Role::make('test')
             ->addPermission('access cp')
@@ -298,13 +478,55 @@ class ViewBrokenLinksTest extends TestCase
             ->addPermission('access fr site')
             ->save();
 
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
+
         $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
             ->assertOk();
 
         $this->assertNull(Facades\ExternalLink::find('english')->checkedAt());
         $this->assertNotNull(Facades\ExternalLink::find('french')->checkedAt());
+    }
+
+    #[Test]
+    #[DataProvider('selectedLinkMessageProvider')]
+    public function rechecking_selected_links_reports_whether_the_check_is_complete(string $connection, array $ids, string $message)
+    {
+        config()->set('queue.default', $connection);
+
+        Queue::fake();
+
+        foreach ($ids as $id) {
+            Facades\ExternalLink::make()
+                ->id($id)
+                ->url("https://example.com/{$id}")
+                ->save();
+        }
+
+        $user = User::make()
+            ->makeSuper()
+            ->save();
+
+        $this
+            ->actingAs($user)
+            ->postJson(cp_route('seo-pro.broken-links.actions.run'), [
+                'action' => 'recheck_link',
+                'selections' => $ids,
+                'values' => [],
+            ])
+            ->assertOk()
+            ->assertJson(['message' => $message]);
+    }
+
+    public static function selectedLinkMessageProvider(): array
+    {
+        return [
+            'sync' => ['sync', ['one'], 'Link rechecked'],
+            'queued' => ['redis', ['one', 'two'], 'Links queued for rechecking'],
+        ];
     }
 
     #[Test]
@@ -314,7 +536,11 @@ class ViewBrokenLinksTest extends TestCase
 
         Queue::fake();
 
-        Facades\ExternalLink::make()->id('english')->site('default')->url('https://example.com/english')->save();
+        Facades\ExternalLink::make()
+            ->id('english')
+            ->site('default')
+            ->url('https://example.com/english')
+            ->save();
 
         Role::make('test')
             ->addPermission('access cp')
@@ -322,8 +548,12 @@ class ViewBrokenLinksTest extends TestCase
             ->addPermission('access fr site')
             ->save();
 
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
+
         $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->postJson(cp_route('seo-pro.broken-links.actions.run'), [
                 'action' => 'recheck_link',
                 'selections' => ['english'],
@@ -337,10 +567,16 @@ class ViewBrokenLinksTest extends TestCase
     #[Test]
     public function a_user_who_cannot_view_broken_links_cannot_recheck_all_links()
     {
-        Role::make('test')->addPermission('access cp')->save();
+        Role::make('test')
+            ->addPermission('access cp')
+            ->save();
+
+        $user = User::make()
+            ->assignRole('test')
+            ->save();
 
         $this
-            ->actingAs(User::make()->assignRole('test')->save())
+            ->actingAs($user)
             ->postJson(cp_route('seo-pro.broken-links.recheck-all'))
             ->assertForbidden();
     }

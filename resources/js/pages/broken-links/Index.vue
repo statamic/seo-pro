@@ -39,7 +39,7 @@ function recheckAll() {
     <Head :title="__('seo-pro::messages.broken_links')" />
 
     <Header :title="__('seo-pro::messages.broken_links')" icon="external-link">
-        <Button :text="__('seo-pro::messages.recheck_all')" :loading="rechecking" @click="recheckAll" />
+        <Button icon="sync" :text="__('seo-pro::messages.recheck_all')" :loading="rechecking" @click="recheckAll" />
     </Header>
 
     <Alert

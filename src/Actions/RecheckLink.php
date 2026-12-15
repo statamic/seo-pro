@@ -31,7 +31,15 @@ class RecheckLink extends Action
 
     public function run($items, $values)
     {
-        CheckExternalLinks::dispatch($items->map->id()->all());
+        $ids = $items
+            ->map->id()
+            ->all();
+
+        CheckExternalLinks::dispatch($ids);
+
+        if (config('queue.default') === 'sync') {
+            return trans_choice('Link rechecked|Links rechecked', $items->count());
+        }
 
         return trans_choice('Link queued for rechecking|Links queued for rechecking', $items->count());
     }

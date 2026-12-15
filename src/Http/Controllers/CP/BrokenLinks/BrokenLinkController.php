@@ -12,7 +12,7 @@ use Statamic\Query\OrderBy;
 use Statamic\Query\Scopes\Filters\Concerns\QueriesFilters;
 use Statamic\SeoPro\BrokenLinks\ExternalLink;
 use Statamic\SeoPro\Facades;
-use Statamic\SeoPro\Http\Resources\BrokenLinks\ListedLink;
+use Statamic\SeoPro\Http\Resources\BrokenLinks\ListedExternalLink;
 
 class BrokenLinkController extends CpController
 {
@@ -42,11 +42,12 @@ class BrokenLinkController extends CpController
 
             $links = $query->paginate(request('perPage'));
 
-            return ListedLink::collection($links)->additional(['meta' => [
-                'columns' => $this->columns(),
-                'activeFilterBadges' => $activeFilterBadges,
-                'uncheckedCount' => $unchecked->count(),
-            ]]);
+            return ListedExternalLink::collection($links)
+                ->additional(['meta' => [
+                    'columns' => $this->columns(),
+                    'activeFilterBadges' => $activeFilterBadges,
+                    'uncheckedCount' => $unchecked->count(),
+                ]]);
         }
 
         return Inertia::render('seo-pro::BrokenLinks/Index', [
@@ -59,10 +60,15 @@ class BrokenLinkController extends CpController
     private function columns(): array
     {
         return [
-            Column::make('url')->label(__('URL')),
-            Column::make('broken_since')->label(__('seo-pro::messages.broken_since')),
-            Column::make('response')->label(__('seo-pro::messages.response'))->sortable(false),
-            Column::make('checked_at')->label(__('seo-pro::messages.last_checked_at')),
+            Column::make('url')
+                ->label(__('URL')),
+            Column::make('broken_since')
+                ->label(__('seo-pro::messages.broken_since')),
+            Column::make('response')
+                ->label(__('seo-pro::messages.response'))
+                ->sortable(false),
+            Column::make('checked_at')
+                ->label(__('seo-pro::messages.last_checked_at')),
         ];
     }
 
