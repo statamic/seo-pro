@@ -550,36 +550,58 @@ Then run `php please seo-pro:database-broken-links` to publish the migration and
 
 ### Tracking Additional Content
 
-SEO Pro scans entries, terms and global sets. If you store content elsewhere, like in your own Eloquent models, you can scan it when it's saved and remove its link references when it's deleted:
+SEO Pro scans entries, terms and global sets. If you store content elsewhere, like in your own Eloquent models, you can track its links by creating a reference type:
 
 ```php
-use Statamic\SeoPro\BrokenLinks\ContentScanner;
+use App\Models\Product;
+use Statamic\SeoPro\BrokenLinks\Reference;
+use Statamic\SeoPro\BrokenLinks\ReferenceType;
 
-Product::saved(function (Product $product) {
-    ContentScanner::scan(
-        type: 'product',
-        id: $product->id,
-        values: $product->toArray(),
-    );
-});
+class Products extends ReferenceType
+{
+    protected static $handle = 'product';
 
-Product::deleted(function (Product $product) {
-    ContentScanner::removeReferences(type: 'product', id: $product->id);
-});
+    public function items(): iterable
+    {
+        return Product::lazy();
+    }
+
+    public function id($product): string
+    {
+        return $product->id;
+    }
+
+    public function values($product): array
+    {
+        return $product->toArray();
+    }
+
+    public function title(Reference $reference): ?string
+    {
+        return Product::find($reference->id)?->name;
+    }
+
+    public function editUrl(Reference $reference): ?string
+    {
+        return auth()->user()->can('edit products') ? route('products.edit', $reference->id) : null;
+    }
+}
 ```
 
-On multi-site installs, you may also pass the `site` the links belong to. Otherwise, the default site is used.
+The `items` method returns everything that should be scanned when you run `php please seo-pro:scan-broken-links`. The `title` and `editUrl` methods are used in the Broken Links listing and email. Return `null` from `editUrl` when the current user isn't authorized to edit it.
 
-To show the product in the Broken Links listing and email, you'll also need to tell SEO Pro what it's called and where to link. Return `null` from `editUrl` when the current user isn't authorized to edit it:
+On multi-site installs, you may also define a `site` method that returns the site an item belongs to. Otherwise, the default site is used.
+
+Then, register the reference type in a service provider's `boot` method, and scan items whenever they're saved or deleted:
 
 ```php
-use Statamic\SeoPro\BrokenLinks\Reference;
+public function boot(): void
+{
+    Products::register();
 
-Reference::resolveUsing(
-    type: 'product',
-    title: fn (Reference $reference) => Product::find($reference->id)?->name,
-    editUrl: fn (Reference $reference) => auth()->user()->can('edit products') ? route('products.edit', $reference->id) : null,
-);
+    Product::saved(fn (Product $product) => Products::scan($product));
+    Product::deleted(fn (Product $product) => Products::removeReferences($product));
+}
 ```
 
 ## Advanced Configuration

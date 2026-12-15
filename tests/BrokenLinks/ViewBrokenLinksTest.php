@@ -19,6 +19,7 @@ use Statamic\SeoPro\BrokenLinks\CheckExternalLinks;
 use Statamic\SeoPro\BrokenLinks\Reference;
 use Statamic\SeoPro\Facades;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
+use Tests\BrokenLinks\Fixtures\Products;
 use Tests\TestCase;
 
 class ViewBrokenLinksTest extends TestCase
@@ -254,13 +255,9 @@ class ViewBrokenLinksTest extends TestCase
     }
 
     #[Test]
-    public function references_to_custom_content_use_the_registered_resolver()
+    public function references_to_custom_content_use_its_reference_type()
     {
-        Reference::resolveUsing(
-            type: 'product',
-            title: fn (Reference $reference) => "Product {$reference->id}",
-            editUrl: fn (Reference $reference) => "/cp/products/{$reference->id}/{$reference->site}",
-        );
+        Products::register();
 
         Facades\ExternalLink::make()
             ->id('abc')

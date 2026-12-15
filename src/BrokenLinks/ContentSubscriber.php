@@ -8,6 +8,9 @@ use Statamic\Events\GlobalVariablesDeleted;
 use Statamic\Events\GlobalVariablesSaved;
 use Statamic\Events\TermDeleted;
 use Statamic\Events\TermSaved;
+use Statamic\SeoPro\BrokenLinks\ReferenceTypes\Entries;
+use Statamic\SeoPro\BrokenLinks\ReferenceTypes\GlobalSets;
+use Statamic\SeoPro\BrokenLinks\ReferenceTypes\Terms;
 use Statamic\Taxonomies\LocalizedTerm;
 
 class ContentSubscriber
@@ -30,18 +33,12 @@ class ContentSubscriber
 
     public function handleEntrySaved(EntrySaved $event): void
     {
-        ContentScanner::scan(
-            type: 'entry',
-            id: $event->entry->id(),
-            values: $event->entry->data()->all(),
-            site: $event->entry->locale(),
-            blueprint: $event->entry->blueprint(),
-        );
+        Entries::scan($event->entry);
     }
 
     public function handleEntryDeleted(EntryDeleted $event): void
     {
-        ContentScanner::removeReferences('entry', $event->entry->id(), $event->entry->locale());
+        Entries::removeReferences($event->entry);
     }
 
     public function handleTermSaved(TermSaved $event): void
@@ -50,13 +47,7 @@ class ContentSubscriber
         $originalSlug = $term->getOriginal('slug');
 
         foreach ($term->localizations() as $localization) {
-            ContentScanner::scan(
-                type: 'term',
-                id: $term->id(),
-                values: $localization->data()->all(),
-                site: $localization->locale(),
-                blueprint: $localization->blueprint(),
-            );
+            Terms::scan($localization);
 
             if ($originalSlug !== null && $originalSlug !== $term->slug()) {
                 ContentScanner::removeReferences('term', $term->taxonomyHandle().'::'.$originalSlug, $localization->locale());
@@ -67,23 +58,17 @@ class ContentSubscriber
     public function handleTermDeleted(TermDeleted $event): void
     {
         $event->term->localizations()->each(function (LocalizedTerm $term): void {
-            ContentScanner::removeReferences('term', $term->id(), $term->locale());
+            Terms::removeReferences($term);
         });
     }
 
     public function handleGlobalVariablesSaved(GlobalVariablesSaved $event): void
     {
-        ContentScanner::scan(
-            type: 'global',
-            id: $event->variables->handle(),
-            values: $event->variables->data()->all(),
-            site: $event->variables->locale(),
-            blueprint: $event->variables->blueprint(),
-        );
+        GlobalSets::scan($event->variables);
     }
 
     public function handleGlobalVariablesDeleted(GlobalVariablesDeleted $event): void
     {
-        ContentScanner::removeReferences('global', $event->variables->handle(), $event->variables->locale());
+        GlobalSets::removeReferences($event->variables);
     }
 }
