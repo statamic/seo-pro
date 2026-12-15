@@ -2,14 +2,14 @@
 
 namespace Statamic\SeoPro\Fieldtypes;
 
-use Illuminate\Support\Str;
+use Illuminate\Support\Collection;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Contracts\Taxonomies\Term;
-use Statamic\Facades\Blueprint;
 use Statamic\Facades\File;
 use Statamic\Facades\GraphQL;
 use Statamic\Fields\Fields as BlueprintFields;
 use Statamic\Fields\Fieldtype;
+use Statamic\Fields\Section;
 use Statamic\SeoPro\Cascade;
 use Statamic\SeoPro\Fields as SeoProFields;
 use Statamic\SeoPro\GetsSectionDefaults;
@@ -40,9 +40,28 @@ class SeoProFieldtype extends Fieldtype
     public function preload()
     {
         return [
-            'fields' => $this->fields()->toPublishArray(),
-            'meta' => $this->fields()->addValues($this->field->value())->meta(),
+            'sections' => $this->sections()
+                ->map(fn ($section) => new Section(
+                    $section,
+                    new BlueprintFields($section['fields'], $this->field()->parent())
+                ))
+                ->map->toPublishArray()
+                ->all(),
+            'meta' => $this->fields()
+                ->addValues($this->field->value())
+                ->meta(),
         ];
+    }
+
+    private function sections(): Collection
+    {
+        $parent = $this->field()->parent();
+
+        if (! ($parent instanceof Entry || $parent instanceof Term)) {
+            $parent = null;
+        }
+
+        return collect(SeoProFields::new($parent)->getConfig());
     }
 
     public function process($data)
@@ -60,42 +79,10 @@ class SeoProFieldtype extends Fieldtype
 
     protected function fields()
     {
-        // SeoProFields includes actual sections. However, fieldtypes can't span across multiple
-        // sections, so we're mapping through the sections and adding the section fieldtype where necessary.
-        $fields = collect($this->fieldConfig())
-            ->map(function ($section) {
-                return [
-                    isset($section['display'])
-                        ? [
-                            'handle' => Str::slug($section['display'].'_section'),
-                            'field' => [
-                                'type' => 'section',
-                                'display' => $section['display'],
-                                'instructions' => $section['instructions'] ?? null,
-                                'unless' => ['enabled' => 'equals false'],
-                            ],
-                        ]
-                        : null,
-                    ...$section['fields'],
-                ];
-            })
-            ->flatten(1)
-            ->filter()
-            ->values()
-            ->all();
+        $fields = $this->sections()
+            ->flatMap(fn ($section) => $section['fields']);
 
-        return (new BlueprintFields($fields))->setParent($this->field()->parent());
-    }
-
-    protected function fieldConfig()
-    {
-        $parent = $this->field()->parent();
-
-        if (! ($parent instanceof Entry || $parent instanceof Term)) {
-            $parent = null;
-        }
-
-        return SeoProFields::new($parent ?? null)->getConfig();
+        return new BlueprintFields($fields, $this->field()->parent());
     }
 
     public function extraRules(): array
@@ -117,15 +104,7 @@ class SeoProFieldtype extends Fieldtype
             return $data;
         }
 
-        $augmented = Blueprint::make()
-            ->setContents([
-                'tabs' => [
-                    'main' => [
-                        'sections' => $this->fieldConfig(),
-                    ],
-                ],
-            ])
-            ->fields()
+        $augmented = $this->fields()
             ->addValues($data)
             ->augment()
             ->values()

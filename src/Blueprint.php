@@ -3,6 +3,7 @@
 namespace Statamic\SeoPro;
 
 use Statamic\Events;
+use Statamic\Statamic;
 
 class Blueprint
 {
@@ -67,6 +68,7 @@ class Blueprint
                 'type' => 'seo_pro',
                 'listable' => false,
                 'display' => 'SEO',
+                'hide_display' => true,
             ],
             tab: 'SEO Meta'
         );
@@ -85,7 +87,48 @@ class Blueprint
             prepend: true
         );
 
+        if (Statamic::isCpRoute()) {
+            $this->splitSectionAroundSeoField();
+        }
+
         static::$addingField = false;
+    }
+
+    private function splitSectionAroundSeoField(): void
+    {
+        $contents = $this->blueprint->contents();
+
+        foreach ($contents['tabs'] as $tab => $config) {
+            foreach ($config['sections'] ?? [] as $index => $section) {
+                $fields = $section['fields'] ?? [];
+                $position = collect($fields)->search(fn ($field) => ($field['handle'] ?? null) === 'seo');
+
+                if ($position === false) {
+                    continue;
+                }
+
+                if (count($fields) === 1 || data_get($fields[$position], 'field.type') !== 'seo_pro') {
+                    return;
+                }
+
+                $after = array_slice($fields, $position + 1);
+                $before = array_slice($fields, 0, $position);
+                $sections = [['fields' => [$fields[$position]]]];
+
+                if ($before) {
+                    array_unshift($sections, ['fields' => $before] + $section);
+                }
+
+                if ($after) {
+                    $sections[] = ['fields' => $after] + ($before ? [] : $section);
+                }
+
+                array_splice($contents['tabs'][$tab]['sections'], $index, 1, $sections);
+                $this->blueprint->setContents($contents);
+
+                return;
+            }
+        }
     }
 
     /**

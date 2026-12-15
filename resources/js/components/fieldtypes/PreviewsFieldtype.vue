@@ -64,7 +64,9 @@ const resolveSeoValue = (field) => {
     }
 
     if (value.source === 'custom') {
-        let seoField = publishMeta.value.seo.fields.find((f) => f.handle === field);
+        let seoField = publishMeta.value.seo.sections
+            .flatMap((section) => section.fields)
+            .find((f) => f.handle === field);
 
         if (seoField.field?.type === 'assets') {
             return publishMeta.value.seo.meta[field].fieldMeta.data[0]?.id;

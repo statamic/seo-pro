@@ -5,11 +5,14 @@ namespace Tests;
 use Illuminate\Support\Facades\Request;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\Test;
+use Statamic\Events\EntryBlueprintFound;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\User;
 use Statamic\Fields\Field;
 use Statamic\Fields\Value;
+use Statamic\SeoPro\Blueprint as SeoBlueprint;
 use Statamic\SeoPro\Fields;
 use Statamic\SeoPro\Fieldtypes\SeoProFieldtype;
 
@@ -85,6 +88,55 @@ class SeoProFieldtypeTest extends TestCase
         $this->assertEquals('Foo', (string) $augment['title']);
         $this->assertEquals('Bar', (string) $augment['description']);
         $this->assertEquals('Cool Runnings', (string) $augment['site_name']); // Site default
+    }
+
+    #[Test]
+    public function it_preloads_fields_grouped_into_sections()
+    {
+        $field = (new SeoProFieldtype)->setField((new Field('seo', ['type' => 'seo_pro']))->setValue([]));
+
+        $sections = collect($field->preload()['sections']);
+
+        $this->assertEquals(
+            [null, 'Meta Data', 'JSON-LD', 'Robots', 'Open Graph', 'X (Twitter)', 'Site Map'],
+            $sections->pluck('display')->all()
+        );
+
+        $this->assertEquals(['enabled'], collect($sections[0]['fields'])->pluck('handle')->all());
+        $this->assertEquals(['sitemap', 'priority', 'change_frequency'], collect($sections[6]['fields'])->pluck('handle')->all());
+    }
+
+    #[Test]
+    public function it_keeps_fields_before_and_after_seo_in_separate_sections()
+    {
+        $this->app->instance('request', Request::create('/cp/collections/pages/entries/create'));
+
+        $blueprint = Blueprint::make()->setContents(['tabs' => [
+            'SEO Meta' => ['sections' => [
+                ['display' => 'Notes', 'fields' => [
+                    ['handle' => 'summary', 'field' => ['type' => 'text']],
+                    ['handle' => 'notes', 'field' => ['type' => 'text']],
+                    ['handle' => 'seo', 'field' => ['type' => 'seo_pro']],
+                    ['handle' => 'reviewer', 'field' => ['type' => 'text']],
+                ]],
+                ['display' => 'Extras', 'fields' => [
+                    ['handle' => 'extra', 'field' => ['type' => 'text']],
+                ]],
+            ]],
+        ]]);
+
+        SeoBlueprint::on(new EntryBlueprintFound($blueprint))->addSeoFields();
+
+        $sections = $blueprint->tabs()
+            ->get('SEO Meta')
+            ->toPublishArray()['sections'];
+
+        $handles = collect($sections)
+            ->map(fn ($section) => array_column($section['fields'], 'handle'))
+            ->all();
+
+        $this->assertSame([['summary', 'notes'], ['seo'], ['reviewer'], ['extra']], $handles);
+        $this->assertSame(['Notes', null, null, 'Extras'], array_map(fn ($section) => $section['display'] ?? null, $sections));
     }
 
     #[Test]
