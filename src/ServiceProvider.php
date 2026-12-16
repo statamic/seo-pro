@@ -43,6 +43,7 @@ use Statamic\SeoPro\SiteDefaults\SiteDefaults;
 use Statamic\Stache\Stache;
 use Statamic\Statamic;
 use Statamic\Support\Arr;
+use Statamic\Support\FileCollection;
 use Statamic\Support\Str;
 
 class ServiceProvider extends AddonServiceProvider
@@ -75,6 +76,7 @@ class ServiceProvider extends AddonServiceProvider
         $this->registerSerializableClasses([
             Error::class,
             ExternalLink::class,
+            FileCollection::class,
             Page::class,
             Redirect::class,
             Reference::class,
