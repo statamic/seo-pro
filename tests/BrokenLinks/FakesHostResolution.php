@@ -2,25 +2,17 @@
 
 namespace Tests\BrokenLinks;
 
-use Statamic\SeoPro\Support\HostResolver;
+use Statamic\Support\RemoteUrlValidator;
 
 trait FakesHostResolution
 {
     protected function setUpFakesHostResolution(): void
     {
-        $this->app->instance(HostResolver::class, new class extends HostResolver
-        {
-            private array $hosts = [
-                'localhost' => ['127.0.0.1'],
-                '127.1' => ['127.0.0.1'],
-                'internal.example.com' => ['10.0.0.1'],
-                'unknown.example.com' => [],
-            ];
-
-            public function resolve(string $host): array
-            {
-                return $this->hosts[$host] ?? ['93.184.215.14'];
-            }
-        });
+        $this->app->instance(RemoteUrlValidator::class, new RemoteUrlValidator(fn (string $host): array => match ($host) {
+            'localhost', '127.1' => [['ip' => '127.0.0.1']],
+            'internal.example.com' => [['ip' => '10.0.0.1']],
+            'unknown.example.com' => [],
+            default => [['ip' => '93.184.215.14']],
+        }));
     }
 }
