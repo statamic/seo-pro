@@ -66,6 +66,7 @@ class ReportRepository implements RepositoryContract
     public function pages(Report $report): Collection
     {
         return Folder::getFilesRecursively($this->reportDirectory($report->id()).'/pages')
+            ->toBase()
             ->map(fn ($file) => YAML::parse(File::get($file)))
             ->map(fn ($yaml) => (new Page($yaml['id'], $yaml['data'], $report))->results($yaml['results']));
     }
