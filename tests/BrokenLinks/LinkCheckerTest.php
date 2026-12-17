@@ -198,6 +198,22 @@ class LinkCheckerTest extends TestCase
     }
 
     #[Test]
+    public function it_does_not_request_links_whose_host_cannot_be_resolved()
+    {
+        Http::fake();
+
+        Facades\ExternalLink::make()
+            ->id('abc')
+            ->url('https://unknown.example.com/')
+            ->save();
+
+        app(LinkChecker::class)->check(collect([Facades\ExternalLink::find('abc')]));
+
+        Http::assertNothingSent();
+        $this->assertEquals('Host not found', Facades\ExternalLink::find('abc')->response());
+    }
+
+    #[Test]
     public function it_does_not_follow_redirects_to_private_addresses()
     {
         Http::fake([

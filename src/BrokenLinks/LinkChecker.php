@@ -7,8 +7,9 @@ use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Statamic\Exceptions\NonPublicRemoteUrlException;
+use Statamic\Exceptions\UnresolvableRemoteUrlException;
 use Statamic\SeoPro\Facades;
-use Statamic\SeoPro\Support\PrivateAddressException;
 use Throwable;
 
 class LinkChecker
@@ -89,8 +90,14 @@ class LinkChecker
 
     private function errorFor(Throwable $exception): string
     {
-        if ($exception->getPrevious() instanceof PrivateAddressException) {
+        $cause = $exception->getPrevious()?->getPrevious();
+
+        if ($cause instanceof NonPublicRemoteUrlException) {
             return 'private_address';
+        }
+
+        if ($cause instanceof UnresolvableRemoteUrlException) {
+            return 'host_not_found';
         }
 
         preg_match('/cURL error (\d+)/', $exception->getMessage(), $matches);

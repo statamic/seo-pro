@@ -22,7 +22,7 @@
         }
     },
     "require": {
-        "statamic/cms": "^6.34",
+        "statamic/cms": "^6.45",
         "spatie/simple-excel": "^3.9"
     },
     "require-dev": {

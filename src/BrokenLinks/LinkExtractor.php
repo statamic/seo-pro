@@ -3,11 +3,12 @@
 namespace Statamic\SeoPro\BrokenLinks;
 
 use Illuminate\Support\Collection;
+use Statamic\Exceptions\InvalidRemoteUrlException;
 use Statamic\Facades\URL;
 use Statamic\Fields\Blueprint;
 use Statamic\Support\Arr;
+use Statamic\Support\RemoteUrlValidator;
 use Statamic\Support\Str;
-use Symfony\Component\HttpFoundation\IpUtils;
 
 class LinkExtractor
 {
@@ -79,10 +80,14 @@ class LinkExtractor
 
     private function isPublicHost(string $host): bool
     {
-        $host = trim($host, '[]');
+        if (filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+            try {
+                app(RemoteUrlValidator::class)->validate("http://{$host}/");
+            } catch (InvalidRemoteUrlException) {
+                return false;
+            }
 
-        if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return ! IpUtils::checkIp($host, PreventRequestsToPrivateAddresses::PRIVATE_RANGES);
+            return true;
         }
 
         return str_contains($host, '.') && ! Str::endsWith($host, ['.local', '.localhost', '.internal']);
