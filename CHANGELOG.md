@@ -1,5 +1,12 @@
 # Release Notes
 
+## 7.17.1 (2026-12-17)
+
+### What's fixed
+- Fix error when viewing and generating reports [#723](https://github.com/statamic/seo-pro/issues/723) by @infabo
+
+
+
 ## 7.17.0 (2026-12-15)
 
 ### What's new
