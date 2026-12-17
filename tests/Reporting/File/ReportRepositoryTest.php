@@ -2,6 +2,8 @@
 
 namespace Tests\Reporting\File;
 
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Statamic\SeoPro\Reporting\Chunk;
 use Statamic\SeoPro\Reporting\File\ReportRepository;
@@ -13,6 +15,13 @@ use Tests\TestCase;
 class ReportRepositoryTest extends TestCase
 {
     protected $repo;
+
+    protected function getPackageProviders($app): array
+    {
+        $app['config']->set('cache.serializable_classes', false);
+
+        return parent::getPackageProviders($app);
+    }
 
     protected function setUp(): void
     {
@@ -214,6 +223,20 @@ class ReportRepositoryTest extends TestCase
         $this->assertSame('http://x/a', $pages->first()->url());
         $this->assertSame(['SiteName' => true], $pages->first()->results());
         $this->assertSame($report, $pages->first()->report());
+    }
+
+    #[Test]
+    public function pages_can_be_cached_when_serializable_classes_are_restricted()
+    {
+        $report = $this->savedReport();
+        $this->repo->savePage((new Page('entry-1', ['canonical_url' => 'http://x/a', 'site' => 'default'], $report))->results(['SiteName' => true]));
+
+        Cache::store('file')->put('pages', $this->repo->pages($report));
+
+        $pages = Cache::store('file')->get('pages');
+
+        $this->assertInstanceOf(Collection::class, $pages);
+        $this->assertSame('entry-1', $pages->first()->id());
     }
 
     private function reportsPath($append = null)
