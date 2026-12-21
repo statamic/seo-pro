@@ -67,14 +67,12 @@ class Sitemap
 
         $pages = collect();
 
-        $entryCount = $this->publishedEntriesCount() - 1;
+        $entryCount = $this->publishedEntriesCount();
 
         if ($offset < $entryCount) {
             $entries = $this->publishedEntriesForPage($page, $perPage);
 
-            if ($entries->count() < $remaining) {
-                $remaining -= $entries->count();
-            }
+            $remaining -= $entries->count();
 
             $pages = $pages->merge($entries);
         }
@@ -107,7 +105,10 @@ class Sitemap
     public function paginatedSitemaps(): array
     {
         // would be nice to make terms a count query rather than getting the count from the terms collection
-        $count = $this->publishedEntriesCount() + $this->publishedTerms()->count() + $this->publishedCollectionTerms()->count();
+        $count = $this->publishedEntriesCount()
+            + $this->publishedTerms()->count()
+            + $this->publishedCollectionTerms()->count()
+            + $this->additionalItems()->count();
 
         $sitemapCount = ceil($count / config('statamic.seo-pro.sitemap.pagination.limit', 100));
 

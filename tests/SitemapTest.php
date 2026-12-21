@@ -623,6 +623,187 @@ class SitemapTest extends TestCase
             ], escape: false);
     }
 
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/727
+     */
+    #[Test]
+    public function it_paginates_all_entries_when_the_last_entry_starts_a_new_page()
+    {
+        config()->set('statamic.seo-pro.sitemap.pagination.enabled', true);
+        config()->set('statamic.seo-pro.sitemap.pagination.limit', 6);
+
+        $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertSame([
+            'http://cool-runnings.com/sitemap_1.xml',
+            'http://cool-runnings.com/sitemap_2.xml',
+        ], $this->sitemapLocations($index, 'sitemap'));
+
+        $pageOne = $this->get('/sitemap_1.xml')->assertOk()->getContent();
+        $pageTwo = $this->get('/sitemap_2.xml')->assertOk()->getContent();
+
+        $this->assertCount(6, $this->sitemapLocations($pageOne));
+        $this->assertSame(['http://cool-runnings.com/topics'], $this->sitemapLocations($pageTwo));
+
+        $this->get('/sitemap_3.xml')->assertNotFound();
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/727
+     */
+    #[Test]
+    public function it_paginates_terms_when_entries_fill_a_complete_page()
+    {
+        $entries = $this->sitemapPages('entry', 7);
+        $terms = $this->sitemapPages('term', 1);
+
+        app()->bind(Sitemap::class, fn () => new PaginatedSitemapFake($entries, $terms));
+
+        config()->set('statamic.seo-pro.sitemap.pagination.enabled', true);
+        config()->set('statamic.seo-pro.sitemap.pagination.limit', 7);
+
+        $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertSame([
+            'http://cool-runnings.com/sitemap_1.xml',
+            'http://cool-runnings.com/sitemap_2.xml',
+        ], $this->sitemapLocations($index, 'sitemap'));
+
+        $pageOneLocations = $this->sitemapLocations($this->get('/sitemap_1.xml')->assertOk()->getContent());
+        $pageTwoLocations = $this->sitemapLocations($this->get('/sitemap_2.xml')->assertOk()->getContent());
+
+        $this->assertSame([
+            'http://cool-runnings.com/entry-1',
+            'http://cool-runnings.com/entry-2',
+            'http://cool-runnings.com/entry-3',
+            'http://cool-runnings.com/entry-4',
+            'http://cool-runnings.com/entry-5',
+            'http://cool-runnings.com/entry-6',
+            'http://cool-runnings.com/entry-7',
+        ], $pageOneLocations);
+        $this->assertSame(['http://cool-runnings.com/term-1'], $pageTwoLocations);
+
+        $this->get('/sitemap_3.xml')->assertNotFound();
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/727
+     */
+    #[Test]
+    public function it_counts_additional_items_in_paginated_sitemaps()
+    {
+        Sitemap::hook('additional', function ($payload, $next) {
+            $payload->items->push((new Page)->with([
+                'canonical_url' => url('additional-item'),
+                'last_modified' => Carbon::parse('2025-01-01'),
+                'change_frequency' => 'monthly',
+                'priority' => 0.5,
+            ]));
+
+            return $next($payload);
+        });
+
+        config()->set('statamic.seo-pro.sitemap.pagination.enabled', true);
+        config()->set('statamic.seo-pro.sitemap.pagination.limit', 7);
+
+        $index = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertSame([
+            'http://cool-runnings.com/sitemap_1.xml',
+            'http://cool-runnings.com/sitemap_2.xml',
+        ], $this->sitemapLocations($index, 'sitemap'));
+
+        $this->assertCount(7, $this->sitemapLocations($this->get('/sitemap_1.xml')->assertOk()->getContent()));
+        $this->assertSame(
+            ['http://cool-runnings.com/additional-item'],
+            $this->sitemapLocations($this->get('/sitemap_2.xml')->assertOk()->getContent())
+        );
+
+        $this->get('/sitemap_3.xml')->assertNotFound();
+    }
+
+    /**
+     * @see https://github.com/statamic/seo-pro/issues/727
+     */
+    #[Test]
+    #[DataProvider('paginationBoundaryProvider')]
+    public function it_paginates_every_item_once_at_boundaries($entryCount, $termCount, $collectionTermCount, $additionalCount, $expectedPageSizes)
+    {
+        $entries = $this->sitemapPages('entry', $entryCount);
+        $terms = $this->sitemapPages('term', $termCount);
+        $collectionTerms = $this->sitemapPages('collection-term', $collectionTermCount);
+        $additional = $this->sitemapPages('additional', $additionalCount);
+
+        config()->set('statamic.seo-pro.sitemap.pagination.limit', 100);
+
+        $sitemap = new PaginatedSitemapFake($entries, $terms, $collectionTerms, $additional);
+        $expectedUrls = array_map(
+            fn (Page $page) => $page->loc(),
+            array_merge($entries, $terms, $collectionTerms, $additional)
+        );
+
+        $this->assertCount(count($expectedPageSizes), $sitemap->paginatedSitemaps());
+
+        $actualUrls = [];
+        foreach ($expectedPageSizes as $index => $expectedSize) {
+            $pages = $sitemap->paginatedPages($index + 1);
+
+            $this->assertCount($expectedSize, $pages, 'Page '.($index + 1));
+            $actualUrls = array_merge($actualUrls, array_column($pages, 'loc'));
+        }
+
+        $this->assertSame($expectedUrls, $actualUrls);
+    }
+
+    public static function paginationBoundaryProvider()
+    {
+        return [
+            'single entry' => [1, 0, 0, 0, [1]],
+            'exact full page' => [100, 0, 0, 0, [100]],
+            'one entry over full page' => [101, 0, 0, 0, [100, 1]],
+            'full pages plus term' => [200, 1, 0, 0, [100, 100, 1]],
+            'entries and terms share page' => [99, 3, 0, 0, [100, 2]],
+            'terms span pages' => [101, 101, 0, 0, [100, 100, 2]],
+            'only terms' => [0, 201, 0, 0, [100, 100, 1]],
+            'additional item after full page' => [100, 0, 0, 1, [100, 1]],
+            'entries and collection terms share page' => [99, 2, 1, 0, [100, 2]],
+        ];
+    }
+
+    protected function sitemapLocations(string $content, string $element = 'url'): array
+    {
+        $xml = simplexml_load_string($content);
+        $locations = [];
+
+        foreach ($xml->{$element} as $item) {
+            $locations[] = (string) $item->loc;
+        }
+
+        return $locations;
+    }
+
+    protected function sitemapPage(string $url): Page
+    {
+        return (new Page)->with([
+            'canonical_url' => $url,
+            'last_modified' => Carbon::parse('2025-01-01'),
+            'change_frequency' => 'monthly',
+            'priority' => 0.5,
+        ]);
+    }
+
+    protected function sitemapPages(string $prefix, int $count): array
+    {
+        if ($count === 0) {
+            return [];
+        }
+
+        return array_map(
+            fn ($i) => $this->sitemapPage(url("{$prefix}-{$i}")),
+            range(1, $count)
+        );
+    }
+
     #[Test]
     public function it_invalidates_sitemap_cache_when_entry_is_saved()
     {
@@ -657,6 +838,41 @@ class SitemapTest extends TestCase
         Collection::find('pages')->save();
 
         $this->assertNull(Cache::get(Sitemap::CACHE_KEY.'.keys'));
+    }
+}
+
+class PaginatedSitemapFake extends Sitemap
+{
+    public function __construct(
+        public array $entries = [],
+        public array $terms = [],
+        public array $collectionTerms = [],
+        public array $additional = [],
+    ) {}
+
+    protected function publishedEntriesCount(): int
+    {
+        return count($this->entries);
+    }
+
+    protected function publishedEntriesForPage(int $page, int $perPage): IlluminateCollection
+    {
+        return collect(array_slice($this->entries, ($page - 1) * $perPage, $perPage));
+    }
+
+    protected function publishedTerms()
+    {
+        return collect($this->terms);
+    }
+
+    protected function publishedCollectionTerms()
+    {
+        return collect($this->collectionTerms);
+    }
+
+    protected function additionalItems(): IlluminateCollection
+    {
+        return collect($this->additional);
     }
 }
 
